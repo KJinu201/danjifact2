@@ -19,12 +19,12 @@ var ALL_DAY = +process.env.LIMIT_ALL_DAY || 500;
 var TIMEOUT = 40000;          // 브라우저는 45초까지 기다리므로 그보다 짧게
 var MAX_LEN = 1200;           // 화면은 1,000자까지 받는다. 가림 표시('(이메일 가림)')로 조금 길어질 수 있어 여유를 둠
 
-/* 허용 주소: 배포 주소(미리보기 주소 포함), 로컬 개발, 파일로 연 index.html(Origin: null) */
+/* 허용 주소: 배포 주소 danjifact2.vercel.app·제출판 danjifact.vercel.app(각각의 미리보기 주소 포함), 로컬 개발, 파일로 연 index.html(Origin: null) */
 var EXTRA = (process.env.ALLOWED_ORIGINS || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
 function allowedOrigin(o) {
   if (!o) return false;
   if (o === 'null') return true;
-  if (/^https:\/\/danjifact(-[a-z0-9-]+)?\.vercel\.app$/.test(o)) return true;
+  if (/^https:\/\/danjifact2?(-[a-z0-9-]+)?\.vercel\.app$/.test(o)) return true;
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) return true;
   return EXTRA.indexOf(o) >= 0;
 }

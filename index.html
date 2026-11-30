@@ -802,9 +802,9 @@ window.DEMO_REVIEWS = {
    11/30: 기본은 '단지팩트 기본 AI' — 배포 서버 함수(api/analyze.js)가 Vercel 환경변수의 Gemini 키로 분석한다.
    방문자는 키가 없어도 되고, 본인 키를 넣으면 지금처럼 브라우저에서 AI 서비스로 바로 보낸다. */
 var KAKAO_JS_KEY='0201fa353a73db4e8e87474d03109ee2';   // 따옴표 사이에 카카오 JavaScript 키(32자)를 붙여넣는다
-var SERVER_HOME='https://danjifact.vercel.app';          // 기본 AI 서버 함수가 있는 배포 주소
+var SERVER_HOME='https://danjifact2.vercel.app';         // 기본 AI 서버 함수가 있는 배포 주소(키 없이 쓰는 판)
 /* 배포 주소·로컬 개발 서버에서 열면 같은 주소의 /api/analyze, 파일로 열거나 다른 주소면 배포 주소의 것을 부른다 */
-var SERVER_AI_URL=window.DANJI_SERVER_AI_URL||(/^(danjifact(-[a-z0-9-]+)?\.vercel\.app|localhost|127\.0\.0\.1)$/.test(location.hostname)?'/api/analyze':SERVER_HOME+'/api/analyze');
+var SERVER_AI_URL=window.DANJI_SERVER_AI_URL||(/^(danjifact2?(-[a-z0-9-]+)?\.vercel\.app|localhost|127\.0\.0\.1)$/.test(location.hostname)?'/api/analyze':SERVER_HOME+'/api/analyze');
 
 /* ================= 공통 ================= */
 var $=function(id){return document.getElementById(id)};
