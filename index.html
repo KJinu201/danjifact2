@@ -146,6 +146,30 @@ table.units th{font-weight:500;color:var(--mute)}
 .ocrdrop{font-size:12.5px;color:var(--mute);margin-top:6px}
 .ocrdrop summary{cursor:pointer}
 .ocrdrop ul{margin:4px 0 0;padding-left:18px}
+/* 11/30 캡처 여러 장 */
+.ocrthumbs{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+.ocrth{position:relative;flex:0 0 auto;width:64px;height:64px;padding:0;background:#fff;border:1.5px solid var(--line);line-height:0}
+.ocrth img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.ocrth span{position:absolute;left:0;top:0;background:var(--ink);color:#fff;font-size:11px;line-height:1.4;padding:0 5px;font-family:"IBM Plex Mono",monospace}
+.ocrth[aria-current=true]{border:3px solid var(--ink)}
+.ocrtools{display:flex;gap:2px 8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.ocrtools button.text{font-size:13px;padding:2px 4px}
+/* 11/30 조건으로 찾기 */
+.filt{margin-top:8px;border:1.5px solid var(--ink);font-size:13px}
+.filt>summary{cursor:pointer;padding:6px 10px;font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.filt>summary .fon{font-weight:400;font-size:12px;background:var(--ink);color:#fff;padding:0 6px}
+.filt[open]>summary{border-bottom:1px solid var(--line)}
+.filt .fb{padding:8px 10px 10px}
+.filt .fk{font-weight:500;margin:8px 0 3px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.filt .fk:first-child{margin-top:0}
+.filt .fk select{width:auto;padding:2px 6px;font-size:12.5px;font-weight:400}
+.filt .fr{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;align-items:center}
+.filt .fr input{padding:5px 8px;font-size:13px;min-width:0}
+.filt .fh{font-size:11.5px;color:var(--mute);margin-top:2px}
+.filt .fm{font-size:12px;margin-top:8px;min-height:1em}
+.filt .fm.err{font-weight:500;border-left:3px solid var(--ink);padding-left:8px}
+.filt .actions{margin-top:6px}
+.list .fv{font-size:11.5px;font-family:"IBM Plex Mono",monospace;opacity:.85;margin-top:1px}
 
 dialog{border:2px solid var(--ink);padding:0;max-width:560px;width:calc(100% - 32px);background:#fff;color:var(--ink)}
 dialog::backdrop{background:rgba(20,20,20,.35)}
@@ -191,6 +215,23 @@ dialog h3:first-child{margin-top:0;padding-top:0;border-top:0}
     <div class="search">
       <select id="gu" class="gusel" aria-label="자치구 선택" hidden></select>
       <input type="search" id="q" placeholder="단지명·주소로 찾기" aria-label="단지 검색">
+      <details class="filt" id="filt">
+        <summary>조건으로 찾기 <span id="filtOn"></span></summary>
+        <div class="fb">
+          <div class="fk">세대수 <span class="small">세대</span></div>
+          <div class="fr"><input type="text" inputmode="numeric" id="f_hh_min" placeholder="이상" aria-label="세대수 이상" maxlength="8"><span>~</span><input type="text" inputmode="numeric" id="f_hh_max" placeholder="이하" aria-label="세대수 이하" maxlength="8"></div>
+          <div class="fh" id="f_hh_hint"></div>
+          <div class="fk">주차 <select id="f_pk_kind" aria-label="주차 기준"><option value="per">세대당 대수</option><option value="total">총 주차대수</option></select></div>
+          <div class="fr"><input type="text" inputmode="decimal" id="f_pk_min" placeholder="이상" aria-label="주차 이상" maxlength="8"><span>~</span><input type="text" inputmode="decimal" id="f_pk_max" placeholder="이하" aria-label="주차 이하" maxlength="8"></div>
+          <div class="fh" id="f_pk_hint"></div>
+          <div class="fk">관리비 <select id="f_fee_kind" aria-label="관리비 기준"><option value="m2">㎡당 월(원)</option><option value="u59">전용 59㎡ 월(만 원)</option><option value="u84">전용 84㎡ 월(만 원)</option></select></div>
+          <div class="fr"><input type="text" inputmode="decimal" id="f_fee_min" placeholder="이상" aria-label="관리비 이상" maxlength="8"><span>~</span><input type="text" inputmode="decimal" id="f_fee_max" placeholder="이하" aria-label="관리비 이하" maxlength="8"></div>
+          <div class="fh" id="f_fee_hint"></div>
+          <div class="fk">정렬 <select id="f_sort" aria-label="목록 정렬"><option value="name">이름순</option><option value="hh">세대수 많은 순</option><option value="pk">세대당 주차 많은 순</option><option value="fee">관리비 낮은 순</option></select></div>
+          <div class="fm" id="filtMsg" aria-live="polite"></div>
+          <div class="actions"><button type="button" class="ghost" id="filtReset">조건 지우기</button></div>
+        </div>
+      </details>
       <div class="count" id="count"></div>
     </div>
     <ul class="list" id="list"></ul>
@@ -998,17 +1039,130 @@ function amountSummary(c,am){
   return '';
 }
 
+/* ================= 조건으로 찾기 (11/30) =================
+   세대수·주차·관리비를 '이상 ~ 이하'로 넣으면 그 조건을 모두 만족하는 단지만 목록과 지도에 남긴다.
+   - 세대수: 공공데이터 세대수 / 주차: 세대당 주차대수 또는 총 주차대수(지상+지하)
+   - 관리비: 총액(공용+개별)·자료 기간 전체 달 평균. ㎡당 단가 그대로, 또는 전용 59㎡·84㎡ 한 달 추정 금액(만 원)
+     추정 금액 = ㎡당 단가 × 전용면적 × (단지 부과면적 합계 ÷ 전용면적 합계). 평형별 관리비 표와 같은 계산
+   - 조건을 넣은 항목의 값이 없는 단지는 뺀다(몇 곳을 뺐는지 알려 줌). 칸 하나만 넣으면 이상 또는 이하만 본다
+   - 단지명 검색과 함께 쓸 수 있다. 지도 핀은 구·조건을 따르고, 검색어는 지금처럼 목록에만 적용 */
+var F_DEF={hh:[null,null],pk:[null,null],pkKind:'per',fee:[null,null],feeKind:'m2',sort:'name'};
+ui.f=JSON.parse(JSON.stringify(F_DEF));
+var FEE_M2={u59:59,u84:84};
+function fHH(c){ return c.households!=null?c.households:null; }
+function fPK(c,k){ var v=(k||ui.f.pkKind)==='total'?c.parkingTotal:c.parkingPerHH; return v!=null&&isFinite(v)?v:null; }
+function fFee(c,k){
+  k=k||ui.f.feeKind;
+  var u=c.fee&&c.fee.total&&c.fee.total.all; if(u==null||!isFinite(u)) return null;
+  if(k==='m2') return u;
+  if(!c.chargeArea||!c.exclTotal) return null;
+  return u*FEE_M2[k]*(c.chargeArea/c.exclTotal)/10000;      // 만 원
+}
+/* '1,000', ' 1.5 ', '25만'(만 원 칸) 같은 입력 → 수. 비었으면 null, 읽지 못하면 NaN */
+function parseNum(s){
+  var t=String(s==null?'':s).replace(/[\s,]/g,'').replace(/(세대|대|원|만원|만)$/,'');
+  if(!t) return null;
+  return /^\d+(\.\d+)?$/.test(t)?parseFloat(t):NaN;
+}
+function inRange(v,r){ if(r[0]==null&&r[1]==null) return true; if(v==null) return false; return (r[0]==null||v>=r[0])&&(r[1]==null||v<=r[1]); }
+function filterOn(){ var f=ui.f; return [f.hh,f.pk,f.fee].some(function(r){return r[0]!=null||r[1]!=null}); }
+function filterCount(){ var f=ui.f; return [f.hh,f.pk,f.fee].filter(function(r){return r[0]!=null||r[1]!=null}).length; }
+function passFilter(c){ var f=ui.f; return inRange(fHH(c),f.hh)&&inRange(fPK(c),f.pk)&&inRange(fFee(c),f.fee); }
+function inView(c){ return inGu(c)&&passFilter(c); }
+var F_UNIT={per:'대',total:'대',m2:'원/㎡',u59:'만 원',u84:'만 원'};
+function fText(v,k){
+  if(v==null) return '없음';
+  if(k==='per') return fmt(v,2)+'대';
+  if(k==='u59'||k==='u84') return fmt(v,1)+'만 원';
+  if(k==='m2') return fmt(v)+'원/㎡';
+  return fmt(v)+(k==='hh'?'세대':'대');
+}
+/* 목록 아래 줄에 보이는 값: 조건이나 정렬에 쓰는 값만 */
+function fLine(c){
+  var f=ui.f, out=[];
+  if(f.hh[0]!=null||f.hh[1]!=null||f.sort==='hh') out.push(fText(fHH(c),'hh'));
+  var pkOn=f.pk[0]!=null||f.pk[1]!=null, feeOn=f.fee[0]!=null||f.fee[1]!=null;
+  if(pkOn||f.sort==='pk'){ var pk=pkOn?f.pkKind:'per'; out.push('주차 '+fText(fPK(c,pk),pk)+(pk==='per'?'/세대':'')); }   // 정렬만 고른 경우는 정렬 기준(세대당)
+  if(feeOn||f.sort==='fee'){ var fk=feeOn?f.feeKind:'m2'; out.push('관리비 '+fText(fFee(c,fk),fk)); }
+  return out.join(' · ');
+}
+function median(a){ a=a.slice().sort(function(x,y){return x-y}); return a.length?a[Math.floor((a.length-1)/2)]:null; }
+/* 칸 아래 안내: 지금 보는 구(또는 서울 전체)의 중간값과 범위 */
+function renderFilterHints(){
+  var pool=CX.filter(inGu), where=ui.gu?ui.gu:(MULTI?'서울 전체':'전체');
+  var hint=function(fn,k){
+    var v=pool.map(fn).filter(function(x){return x!=null}); if(!v.length) return '';
+    var lo=Math.min.apply(null,v), hi=Math.max.apply(null,v);
+    return where+' 중간값 '+fText(median(v),k)+' · 범위 '+fText(lo,k)+'~'+fText(hi,k);
+  };
+  $('f_hh_hint').textContent=hint(fHH,'hh');
+  $('f_pk_hint').textContent=hint(function(c){return fPK(c)},ui.f.pkKind);
+  $('f_fee_hint').textContent=hint(function(c){return fFee(c)},ui.f.feeKind)+' · 총액(공용+개별), '+periodText(DATA.meta.feePeriod).replace(' 자료 기준','')+' 평균';
+}
+var filtPinT=null;
+function readFilter(){
+  var f=ui.f, bad=[], swap=[];
+  var pair=function(a,b,name){
+    var lo=parseNum($(a).value), hi=parseNum($(b).value);
+    if(isNaN(lo)){ bad.push(name+' 이상'); lo=null; }
+    if(isNaN(hi)){ bad.push(name+' 이하'); hi=null; }
+    if(lo!=null&&hi!=null&&lo>hi){ swap.push(name); return [null,null]; }
+    return [lo,hi];
+  };
+  f.pkKind=$('f_pk_kind').value; f.feeKind=$('f_fee_kind').value; f.sort=$('f_sort').value;
+  f.hh=pair('f_hh_min','f_hh_max','세대수'); f.pk=pair('f_pk_min','f_pk_max','주차'); f.fee=pair('f_fee_min','f_fee_max','관리비');
+  var msg=[];
+  if(bad.length) msg.push(bad.join(', ')+' 칸은 숫자만 넣는다(이 칸은 적용하지 않음).');
+  if(swap.length) msg.push(swap.join(', ')+': 이상 값이 이하 값보다 크다(적용하지 않음).');
+  var m=$('filtMsg'); m.className='fm'+(msg.length?' err':''); m.textContent=msg.join(' ');
+  var n=filterCount(); $('filtOn').innerHTML=n?'<span class="fon">조건 '+n+'개</span>':'';
+}
+function onFilterChange(e){
+  if(e&&e.target&&(e.target.id==='f_pk_kind'||e.target.id==='f_fee_kind')){
+    // 기준을 바꾸면 단위가 달라지므로 그 항목 칸을 비운다(세대당 1.2대 → 총 1.2대로 잘못 걸리지 않게)
+    var k=e.target.id==='f_pk_kind'?'pk':'fee'; $('f_'+k+'_min').value=''; $('f_'+k+'_max').value='';
+  }
+  readFilter(); renderFilterHints(); renderList();
+  clearTimeout(filtPinT); filtPinT=setTimeout(function(){ showPins(false); },250);   // 핀 3,000여 개를 다시 올리는 일은 입력이 멈춘 뒤 한 번만
+}
+function resetFilter(){
+  ['f_hh_min','f_hh_max','f_pk_min','f_pk_max','f_fee_min','f_fee_max'].forEach(function(id){ $(id).value=''; });
+  $('f_pk_kind').value='per'; $('f_fee_kind').value='m2'; $('f_sort').value='name';
+  ui.f=JSON.parse(JSON.stringify(F_DEF)); readFilter(); renderFilterHints();
+}
+['input','change'].forEach(function(ev){ $('filt').addEventListener(ev,function(e){ if(e.target.matches('input,select')) onFilterChange(e); }); });
+$('filtReset').addEventListener('click',function(){ resetFilter(); renderList(); showPins(false); });
+
 /* ================= 목록 ================= */
+function sortList(a){
+  var s=ui.f.sort; if(s==='name') return a;
+  var key=s==='hh'?fHH:s==='pk'?function(c){return fPK(c,'per')}:function(c){return fFee(c,'m2')};
+  var dir=s==='fee'?1:-1;
+  return a.map(function(c){return [c,key(c)]}).sort(function(x,y){
+    if(x[1]==null&&y[1]==null) return 0; if(x[1]==null) return 1; if(y[1]==null) return -1;   // 값 없는 단지는 맨 뒤
+    return (x[1]-y[1])*dir;
+  }).map(function(x){return x[0]});
+}
 function renderList(){
   var q=ui.q.trim().replace(/\s/g,'');
-  var pool=CX.filter(inGu);
-  var shown=pool.filter(function(c){ if(!q) return true; return (c.name+(c.address||'')+(c.jibun||'')).replace(/\s/g,'').indexOf(q)>=0; });
-  $('count').textContent=(q?'찾은 단지 '+shown.length+'곳 / ':'')+(ui.gu&&MULTI?ui.gu+' ':'전체 ')+pool.length+'곳';
-  var R=loadReviews();
+  var pool=CX.filter(inGu), fon=filterOn();
+  var passed=fon?pool.filter(passFilter):pool;
+  var shown=sortList(passed.filter(function(c){ if(!q) return true; return (c.name+(c.address||'')+(c.jibun||'')).replace(/\s/g,'').indexOf(q)>=0; }));
+  var cnt=(ui.gu&&MULTI?ui.gu+' ':'전체 ')+pool.length+'곳';
+  if(fon) cnt='조건에 맞는 단지 '+passed.length+'곳 / '+cnt;
+  if(q) cnt='찾은 단지 '+shown.length+'곳 / '+cnt;
+  $('count').textContent=cnt;
+  if(fon){
+    // 조건을 넣은 항목에 값이 없어 빠진 단지 수
+    var f=ui.f, miss=pool.filter(function(c){ return ((f.hh[0]!=null||f.hh[1]!=null)&&fHH(c)==null)||((f.pk[0]!=null||f.pk[1]!=null)&&fPK(c)==null)||((f.fee[0]!=null||f.fee[1]!=null)&&fFee(c)==null); }).length;
+    var m=$('filtMsg'); if(!m.classList.contains('err')) m.textContent=miss?'데이터가 없는 단지 '+miss+'곳은 뺐다.':'';
+  } else if(!$('filtMsg').classList.contains('err')) $('filtMsg').textContent='';
+  var R=loadReviews(), extra=fon||ui.f.sort!=='name';
   $('list').innerHTML=shown.map(function(c){
     var n=(R[c.code]||[]).length;
-    return '<li><button type="button" data-code="'+esc(c.code)+'" aria-current="'+(ui.sel===c.code)+'">'+(n?'<span class="rv">후기 '+n+'</span>':'')+'<div class="nm">'+(MULTI&&!ui.gu?'<span class="gu">'+esc(c.gu)+'</span>':'')+esc(c.name)+'</div><div class="ad">'+esc(c.address||c.jibun||'주소 없음')+'</div></button></li>';
-  }).join('')||'<li class="small" style="padding:14px">맞는 단지가 없다.</li>';
+    return '<li><button type="button" data-code="'+esc(c.code)+'" aria-current="'+(ui.sel===c.code)+'">'+(n?'<span class="rv">후기 '+n+'</span>':'')+'<div class="nm">'+(MULTI&&!ui.gu?'<span class="gu">'+esc(c.gu)+'</span>':'')+esc(c.name)+'</div><div class="ad">'+esc(c.address||c.jibun||'주소 없음')+'</div>'+(extra?'<div class="fv">'+esc(fLine(c))+'</div>':'')+'</button></li>';
+  }).join('')||
+    '<li class="small" style="padding:14px">'+(fon?'조건에 맞는 단지가 없다. 범위를 넓히거나 조건 지우기를 누른다.':'맞는 단지가 없다.')+'</li>';
 }
 $('q').addEventListener('input',function(e){ui.q=e.target.value;renderList()});
 /* 11/29 구 선택: 구가 둘 이상일 때만 보임 */
@@ -1023,6 +1177,7 @@ function setGu(g,opt){
   ui.gu=g; $('gu').value=g;
   if(ui.sel&&BY[ui.sel]&&!inGu(BY[ui.sel])){ ui.sel=null; renderDetail(); }
   $('region').textContent=regionText();
+  renderFilterHints();   // 11/30 조건 칸 안내(중간값)는 고른 구 기준
   renderList(); $('list').scrollTop=0;
   showPins(!opt.keepView);
 }
@@ -1097,7 +1252,7 @@ function homeOf(g){
 function showPins(recenter){
   if(!map) return;
   var k=window.kakao, want=[];
-  Object.keys(ovs).forEach(function(code){ if(inGu(BY[code])) want.push(ovs[code]); });
+  Object.keys(ovs).forEach(function(code){ if(inView(BY[code])) want.push(ovs[code]); });   // 11/30 조건으로 찾기도 따름
   if(clusterer){
     try{ clusterer.clear(); clusterer.addMarkers(want); }
     catch(e){ try{ clusterer.clear(); }catch(e2){} clusterer=null; }   // 묶기가 안 되면 아래처럼 핀을 바로 올림
@@ -1134,7 +1289,9 @@ function select(code,fromList){
 /* 11/08: 로고를 누르면 처음 화면(단지 고르기 전, 검색어·관리비 기준 초기화, 지도 처음 위치)으로 */
 function goHome(){
   ui.sel=null; ui.q=''; ui.feeRange='total'; ui.feeSeason='all';
-  if(ui.gu!==GU){ ui.gu=GU; $('gu').value=GU; $('region').textContent=regionText(); showPins(false); }   // 11/29 처음 고른 구로
+  var hadF=filterOn(); resetFilter(); $('filt').open=false;   // 11/30 조건으로 찾기도 처음으로
+  if(ui.gu!==GU){ ui.gu=GU; $('gu').value=GU; $('region').textContent=regionText(); renderFilterHints(); showPins(false); }   // 11/29 처음 고른 구로
+  else if(hadF) showPins(false);
   discardOcr();   // 11/26 올린 캡처 그림은 처음 화면으로 가면 지움(쓰던 글은 단지별 초안에 남음)
   $('q').value='';
   ['setDlg','vaultDlg'].forEach(function(id){ var d=$(id); if(d.open) d.close(); });
@@ -1309,8 +1466,8 @@ function renderForm(c){
   var demo=DEMO[c.code]&&DEMO[c.code].length, d=draft[c.code]||{}, da=d.amt||{};
   var am={text:da.text||'',range:da.range||'total',season:da.season||'',m2:da.m2?parseFloat(da.m2):null};
   return '<section class="card form"><h2>후기 붙여넣기 <span class="note">한 번에 하나, 20~1,000자. 동·호수·전화번호·이메일은 가린 뒤 이 브라우저에만 저장</span></h2>'+
-    '<div class="ocrbar"><button type="button" class="ghost" id="ocrBtn">'+ICON.img+'캡처로 넣기</button><span class="small">후기 캡처를 고르거나 아래 칸에 Ctrl+V로 붙여넣는다. 그림은 이 브라우저 안에서만 읽고 저장하지 않는다.</span>'+
-    '<input type="file" id="ocrFile" accept="image/*" hidden></div>'+ocrPanel(c)+
+    '<div class="ocrbar"><button type="button" class="ghost" id="ocrBtn">'+ICON.img+'캡처로 넣기</button><span class="small">후기 캡처를 고르거나(여러 장, 10장까지) 아래 칸에 Ctrl+V로 붙여넣는다. 그림은 이 브라우저 안에서만 읽고 저장하지 않는다.</span>'+
+    '<input type="file" id="ocrFile" accept="image/*" multiple hidden></div>'+ocrPanel(c)+
     '<textarea id="rvText" maxlength="1200" placeholder="다른 곳에서 읽은 이 단지 후기를 붙여넣는다">'+esc(d.text||'')+'</textarea>'+
     '<div class="small" id="rvLen">0 / 1,000자</div><div class="preview" id="rvPrev" hidden></div>'+
     '<div class="two"><div><label for="rvSrc">출처</label><select id="rvSrc">'+RV_SOURCES.map(function(s){return '<option'+(s===d.src?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div>'+
@@ -1380,7 +1537,9 @@ function applyHints(text,replace){
    후기 캡처를 이 브라우저 안에서 글자로 읽어 붙여넣기 칸에 넣는다(Tesseract.js, 한국어 데이터).
    - 그림은 어디로도 보내지 않고 저장하지 않는다. 그림 파일을 바로 글자 읽기 도구(같은 브라우저 안의 작업 스레드)에 넘긴다.
      보관함에 저장하거나 그림을 닫으면 지운다. 읽은 글은 지금처럼 가린 뒤 저장하고, AI에는 가린 글만 보낸다.
-   - 사용자가 직접 찍은 캡처를 한 번에 한 장만 받는다(여러 장 한꺼번에, 주소로 가져오기, 자동 수집은 만들지 않음).
+   - 사용자가 직접 찍은 캡처만 받는다(주소로 가져오기, 자동 수집은 만들지 않음).
+     11/30: 긴 글·답글이 여러 화면에 걸친 경우를 위해 한 번에 10장까지 받는다. 그림마다 후기 부분을 따로 고르고,
+     순서대로 읽어 하나의 글로 잇는다. 앞 그림 아래쪽과 다음 그림 위쪽에 같은 줄이 겹쳐 찍히면 한 번만 넣는다.
    - 글자 읽기 도구는 버튼을 처음 쓸 때만 jsDelivr에서 받는다(약 5MB, 언어 데이터는 브라우저에 남아 다음부터 다시 받지 않음).
      페이지에서 도는 tesseract.min.js는 무결성 값(SRI)으로 npm 7.0.0 파일과 같은지 확인한다.
    - 11/26 시험(직접 쓴 예문 캡처 9장): ㎡ 기호 말고 틀린 글자는 1개, ㎡는 6번 모두 숫자로 잘못 읽음. 닉네임·좋아요 줄도 함께 읽힘
@@ -1388,7 +1547,7 @@ function applyHints(text,replace){
 var OCR_CDN='https://cdn.jsdelivr.net/npm/';
 var OCR_LIB={src:OCR_CDN+'tesseract.js@7.0.0/dist/tesseract.min.js',integrity:'sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM'};
 var OCR_OPT={workerPath:OCR_CDN+'tesseract.js@7.0.0/dist/worker.min.js',corePath:OCR_CDN+'tesseract.js-core@7.0.0',langPath:OCR_CDN+'@tesseract.js-data/kor@1.0.0/4.0.0_best_int'};
-var OCR_MAX_BYTES=20*1024*1024, OCR_LOAD_TIMEOUT=window.DANJI_OCR_TIMEOUT||120000;
+var OCR_MAX_BYTES=20*1024*1024, OCR_MAX_FILES=10, OCR_LOAD_TIMEOUT=window.DANJI_OCR_TIMEOUT||120000;
 var ocr=null, ocrLibP=null, ocrWorkerP=null, ocrSeq=0, ocrLog=null, ocrLast={}, ocrWhole={};   // ocrWhole: 마지막으로 넣은 글을 그림 전체에서 읽었는지(후기 부분을 고르지 않음)
 function loadOcrLib(){
   if(window.Tesseract) return Promise.resolve(window.Tesseract);
@@ -1470,16 +1629,33 @@ function structureOcr(raw){
   return {text:text,replies:Math.max(0,parts.length-1),dropped:dropped};
 }
 var OCR_GUIDE='후기 본문만 드래그로 고르면 닉네임·날짜·좋아요 같은 글자가 덜 섞인다. 고르지 않으면 그림 전체를 읽는다.';
+/* 11/30 여러 장: ocr={code, imgs:[{file,url,sel,raw,rawKey}], cur(지금 크게 보는 그림), stage, msg, note, dropped, token}
+   그림마다 고른 부분(sel)을 따로 둔다. 읽은 글(raw)은 그림·고른 부분이 같으면 다시 읽지 않고 쓴다 */
+function ocrCur(){ return ocr&&ocr.imgs[ocr.cur]; }
 function ocrPanel(c){
-  if(!ocr||ocr.code!==c.code) return '';
-  var s=ocr.sel, pick=ocr.stage==='pick'||ocr.stage==='error';
+  if(!ocr||ocr.code!==c.code||!ocr.imgs.length) return '';
+  var im=ocrCur(), s=im.sel, n=ocr.imgs.length, pick=ocr.stage==='pick'||ocr.stage==='error';
+  var nSel=ocr.imgs.filter(function(x){return x.sel}).length;
   var sel=s?'<div class="ocrsel" style="left:'+(s.x*100).toFixed(2)+'%;top:'+(s.y*100).toFixed(2)+'%;width:'+(s.w*100).toFixed(2)+'%;height:'+(s.h*100).toFixed(2)+'%"></div>':'';
+  // 그림이 여러 장이면 위에 작은 그림 줄: 누르면 그 그림을 크게 보고 후기 부분을 고른다
+  var thumbs=n>1?'<div class="ocrthumbs" role="group" aria-label="올린 캡처 '+n+'장">'+ocr.imgs.map(function(x,i){
+      return '<button type="button" class="ocrth" data-ocr-pick="'+i+'" aria-current="'+(i===ocr.cur)+'" aria-label="'+(i+1)+'번째 그림'+(x.sel?' (부분 고름)':'')+'"><img alt="" src="'+esc(x.url)+'"><span>'+(i+1)+(x.sel?' ✓':'')+'</span></button>';
+    }).join('')+'</div>':'';
+  var tools='';
+  if(pick) tools='<div class="ocrtools">'+(n>1?'<span class="small">'+(ocr.cur+1)+' / '+n+'번째 그림</span>'+
+      '<button type="button" class="text" id="ocrPrev"'+(ocr.cur===0?' disabled':'')+'>앞으로</button><button type="button" class="text" id="ocrNext"'+(ocr.cur===n-1?' disabled':'')+'>뒤로</button>'+
+      '<button type="button" class="text" id="ocrDel">이 그림 빼기</button>':'')+
+    (n<OCR_MAX_FILES?'<button type="button" class="text" id="ocrAdd">그림 더 넣기</button>':'')+'</div>';
   var acts='';
-  if(pick) acts='<div class="actions"><button type="button" id="ocrRun">'+(s?'고른 부분 읽기':'그림 전체 읽기')+'</button>'+(s?'<button type="button" class="ghost" id="ocrClearSel">고른 부분 지우기</button>':'')+'</div>';
-  else if(ocr.stage==='done') acts='<div class="actions"><button type="button" class="ghost" id="ocrAgain">다른 부분 다시 읽기</button></div>';
-  var msg=ocr.stage==='pick'?(ocr.note?ocr.note+' ':'')+OCR_GUIDE:(ocr.msg||'');
-  return '<div class="ocr" id="ocrBox" data-stage="'+ocr.stage+'"><div class="ocrhd">캡처에서 글자 읽기<button type="button" class="text" id="ocrClose">그림 닫기</button></div>'+
-    '<div class="ocrstage'+(pick?'':' done')+'" id="ocrStage"><img id="ocrImg" alt="올린 캡처" src="'+esc(ocr.url)+'">'+sel+'</div>'+
+  if(pick){
+    var label=n>1?n+'장 모두 읽기':(s?'고른 부분 읽기':'그림 전체 읽기');
+    acts='<div class="actions"><button type="button" id="ocrRun">'+label+'</button>'+(s?'<button type="button" class="ghost" id="ocrClearSel">이 그림 고른 부분 지우기</button>':'')+'</div>';
+  } else if(ocr.stage==='done') acts='<div class="actions"><button type="button" class="ghost" id="ocrAgain">'+(n>1?'고른 부분 바꿔 다시 읽기':'다른 부분 다시 읽기')+'</button><button type="button" class="ghost" id="ocrAdd">그림 더 넣기</button></div>';
+  var guide=n>1?'그림을 위 순서대로 읽어 하나의 글로 잇는다. 그림마다 후기 본문만 드래그로 고르면 닉네임·날짜 같은 글자가 덜 섞인다(고른 그림 '+nSel+'/'+n+'장, 고르지 않은 그림은 전체를 읽음). 순서가 다르면 앞으로·뒤로로 바꾼다.':OCR_GUIDE;
+  var msg=ocr.stage==='pick'?(ocr.note?ocr.note+' ':'')+guide:(ocr.msg||'');
+  return '<div class="ocr" id="ocrBox" data-stage="'+ocr.stage+'" data-count="'+n+'"><div class="ocrhd">캡처에서 글자 읽기'+(n>1?' ('+n+'장)':'')+'<button type="button" class="text" id="ocrClose">'+(n>1?'그림 모두 닫기':'그림 닫기')+'</button></div>'+
+    thumbs+tools+
+    '<div class="ocrstage'+(pick?'':' done')+'" id="ocrStage"><img id="ocrImg" alt="'+(n>1?(ocr.cur+1)+'번째 ':'')+'올린 캡처" src="'+esc(im.url)+'">'+sel+'</div>'+
     '<div class="ocrmsg'+(ocr.stage==='error'?' err':'')+'" id="ocrMsg" aria-live="polite">'+esc(msg)+'</div>'+
     (ocr.stage==='done'&&ocr.dropped&&ocr.dropped.length?'<details class="ocrdrop"><summary>뺀 줄 '+ocr.dropped.length+'개 보기</summary><ul>'+ocr.dropped.map(function(l){return '<li>'+esc(l)+'</li>'}).join('')+'</ul></details>':'')+acts+'</div>';
 }
@@ -1492,19 +1668,48 @@ function refreshOcr(){
 }
 function discardOcr(){
   if(!ocr) return false;
-  try{ URL.revokeObjectURL(ocr.url); }catch(e){}
+  ocr.imgs.forEach(function(x){ try{ URL.revokeObjectURL(x.url); }catch(e){} });
   ocr=null; ocrLog=null; return true;
 }
 function formMsg(t,err){ var m=$('rvMsg'); if(!m) return; m.className='msg'+(err?' err':''); m.textContent=t; }
-function startOcr(file,many){
+/* 11/30: 그림 여러 장을 받는다. 같은 단지에 이미 연 그림이 있으면 뒤에 붙이고(Ctrl+V를 여러 번 해도 모임), 10장까지 */
+function startOcr(files){
   if(!ui.sel||!$('rvText')) return;
-  if(!file||!/^image\//.test(file.type||'')){ formMsg('그림 파일(PNG, JPG 같은 캡처)만 읽는다.',true); return; }
-  if(file.size>OCR_MAX_BYTES){ formMsg('그림이 너무 크다(20MB까지). 후기 부분만 다시 캡처한다.',true); return; }
-  discardOcr();
-  ocr={code:ui.sel,file:file,url:URL.createObjectURL(file),sel:null,stage:'pick',msg:'',note:many?'한 번에 한 장만 읽는다. 첫 번째 그림만 열었다.':'',token:++ocrSeq};
+  files=[].concat(files||[]).filter(Boolean);
+  var imgs=files.filter(function(f){return /^image\//.test(f.type||'')}), notImg=files.length-imgs.length;
+  if(!imgs.length){ formMsg('그림 파일(PNG, JPG 같은 캡처)만 읽는다.',true); return; }
+  var big=imgs.filter(function(f){return f.size>OCR_MAX_BYTES}).length;
+  imgs=imgs.filter(function(f){return f.size<=OCR_MAX_BYTES});
+  if(!imgs.length){ formMsg('그림이 너무 크다(한 장에 20MB까지). 후기 부분만 다시 캡처한다.',true); return; }
+  if(ocr&&ocr.stage==='reading'){ formMsg('글자를 읽는 중이다. 다 읽은 뒤 그림을 더 넣는다.',true); return; }
+  var keep=ocr&&ocr.code===ui.sel;
+  if(!keep){ discardOcr(); ocr={code:ui.sel,imgs:[],cur:0,stage:'pick',msg:'',note:'',dropped:null,token:++ocrSeq}; }
+  var room=OCR_MAX_FILES-ocr.imgs.length, add=imgs.slice(0,Math.max(0,room)), over=imgs.length-add.length;
+  var first=ocr.imgs.length;
+  add.forEach(function(f){ ocr.imgs.push({file:f,url:URL.createObjectURL(f),sel:null,raw:null,rawKey:null}); });
+  if(add.length) ocr.cur=first;
+  ocr.stage='pick'; ocr.token=++ocrSeq;
+  var notes=[];
+  if(keep&&add.length) notes.push('그림 '+add.length+'장을 뒤에 붙였다(모두 '+ocr.imgs.length+'장).');
+  if(big) notes.push('20MB가 넘는 그림 '+big+'장은 뺐다.');
+  if(over) notes.push('한 번에 '+OCR_MAX_FILES+'장까지라 '+over+'장은 넣지 않았다.');
+  if(notImg) notes.push('그림이 아닌 파일 '+notImg+'개는 뺐다.');
+  ocr.note=notes.filter(Boolean).join(' ');
   formMsg('');
   refreshOcr();
   var b=$('ocrBox'); if(b&&b.scrollIntoView) b.scrollIntoView({block:'nearest'});
+}
+/* 그림 순서 바꾸기·빼기·고르기(읽는 중에는 하지 않음) */
+function ocrMove(d){
+  if(!ocr||ocr.stage==='reading') return;
+  var i=ocr.cur, j=i+d; if(j<0||j>=ocr.imgs.length) return;
+  var t=ocr.imgs[i]; ocr.imgs[i]=ocr.imgs[j]; ocr.imgs[j]=t; ocr.cur=j; refreshOcr();
+}
+function ocrRemove(){
+  if(!ocr||ocr.stage==='reading') return;
+  var x=ocr.imgs.splice(ocr.cur,1)[0]; if(x){ try{ URL.revokeObjectURL(x.url); }catch(e){} }
+  if(!ocr.imgs.length){ discardOcr(); refreshOcr(); return; }
+  ocr.cur=Math.min(ocr.cur,ocr.imgs.length-1); ocr.note=''; refreshOcr();
 }
 function bindOcr(){
   var st=$('ocrStage'); if(!st||!ocr||!(ocr.stage==='pick'||ocr.stage==='error')) return;
@@ -1522,9 +1727,9 @@ function bindOcr(){
   });
   var end=function(){
     if(!start) return; start=null;
-    if(!ocr) return;
-    if(cur&&cur.w>=0.03&&cur.h>=0.02) ocr.sel=cur;      // 너무 작게 고르면(클릭) 고른 부분을 지운 것으로 봄
-    else ocr.sel=null;
+    var im=ocrCur(); if(!im) return;
+    if(cur&&cur.w>=0.03&&cur.h>=0.02) im.sel=cur;      // 너무 작게 고르면(클릭) 고른 부분을 지운 것으로 봄
+    else im.sel=null;
     cur=null; refreshOcr();
   };
   st.addEventListener('pointerup',end); st.addEventListener('pointercancel',end);
@@ -1559,37 +1764,72 @@ function putOcrText(code,text,whole){
   if(here){ var ta=$('rvText'); ta.value=val; ta.dispatchEvent(new Event('input',{bubbles:true})); applyHints(text,how==='set'); }
   return how;
 }
+/* 11/30 여러 장 잇기: 앞 그림 끝과 다음 그림 처음에 같은 줄(공백 무시)이 이어서 겹치면 다음 그림 쪽을 뺀다.
+   스크롤하며 찍은 캡처는 앞 화면 아래 몇 줄이 다음 화면 위에 다시 찍힌다. 짧은 줄('좋아요' 같은)만 겹친 것은 우연일 수 있어 겹친 글자가 8자 이상일 때만 뺀다 */
+function mergeOcrRaws(raws){
+  var norm=function(l){return String(l).replace(/\s/g,'')};
+  var acc=[], overlap=0;
+  raws.forEach(function(raw){
+    var lines=String(raw||'').replace(/\r/g,'').split('\n');
+    if(acc.length){
+      var prev=acc.map(norm).filter(Boolean).slice(-15);
+      var nextIdx=[]; lines.forEach(function(l,i){ if(norm(l)) nextIdx.push(i); });
+      var best=0;
+      for(var k=Math.min(prev.length,nextIdx.length);k>=1;k--){
+        var ok=true, chars=0;
+        for(var j=0;j<k;j++){ var a=prev[prev.length-k+j], b=norm(lines[nextIdx[j]]); if(a!==b){ ok=false; break; } chars+=b.length; }
+        if(ok&&chars>=8){ best=k; break; }
+      }
+      if(best){ overlap+=best; lines=lines.slice(nextIdx[best-1]+1); }
+      acc.push('');                              // 그림 사이는 빈 줄(문단 경계). 앞 문단이 마침표로 끝나지 않으면 cleanOcrText가 이어 붙임
+    }
+    acc=acc.concat(lines);
+  });
+  return {raw:acc.join('\n'),overlap:overlap};
+}
+function ocrKey(im){ return im.sel?[im.sel.x,im.sel.y,im.sel.w,im.sel.h].map(function(v){return v.toFixed(4)}).join(','):'all'; }
 function runOcr(){
-  if(!ocr||ocr.stage==='reading') return;
-  var job=ocr, token=job.token, started=Date.now();
+  if(!ocr||ocr.stage==='reading'||!ocr.imgs.length) return;
+  var job=ocr, token=job.token, started=Date.now(), n=job.imgs.length, idx=0;
+  var pre=function(){ return n>1?'('+(idx+1)+'/'+n+'번째 그림) ':''; };
   job.stage='reading'; job.msg='글자 읽기 도구를 준비하는 중'; refreshOcr();
   ocrLog=function(m){
     if(!ocr||ocr.token!==token) return;
     var p=Math.round((m.progress||0)*100), st=String(m.status||''), t;
-    if(/recogniz/.test(st)) t='글자 읽는 중 '+p+'%';
+    if(/recogniz/.test(st)) t=pre()+'글자 읽는 중 '+p+'%';
     else if(/loading/.test(st)) t='글자 읽기 도구를 받는 중(처음 한 번 약 5MB, 다음부터는 바로 시작)'+(p&&p<100?' '+p+'%':'');
     else t='글자 읽기 도구를 준비하는 중';
     job.msg=t; var el=$('ocrMsg'); if(el) el.textContent=t;
   };
-  Promise.all([getOcrWorker(),prepareImages(job)]).then(function(x){
-    var w=x[0], imgs=x[1], out=[];
-    // 작은 그림은 두 배율을 차례로 읽고, 시간·닉네임·답글달기 같은 줄을 더 많이 찾은 쪽을 쓴다(같으면 2배)
-    return imgs.reduce(function(p,img){ return p.then(function(){ return w.recognize(img).then(function(r){ out.push(structureOcr(r&&r.data&&r.data.text)); }); }); },Promise.resolve())
-      .then(function(){ return out.reduce(function(a,b){ return b.dropped.length>a.dropped.length?b:a; }); });
-  }).then(function(st){
+  getOcrWorker().then(function(w){
+    // 그림을 순서대로 하나씩 읽는다. 작은 그림은 두 배율을 차례로 읽고, 시간·닉네임·답글달기 같은 줄을 더 많이 찾은 쪽을 쓴다(같으면 2배)
+    return job.imgs.reduce(function(p,im,i){ return p.then(function(){
+      idx=i;
+      if(!ocr||ocr.token!==token) return;
+      var key=ocrKey(im);
+      if(im.raw!=null&&im.rawKey===key) return;      // 그림과 고른 부분이 지난번과 같으면 다시 읽지 않음
+      return prepareImages(im).then(function(blobs){
+        var outs=[];
+        return blobs.reduce(function(q,b){ return q.then(function(){ return w.recognize(b).then(function(r){ var raw=(r&&r.data&&r.data.text)||''; outs.push({raw:raw,n:structureOcr(raw).dropped.length}); }); }); },Promise.resolve())
+          .then(function(){ var best=outs.reduce(function(a,b){ return b.n>a.n?b:a; }); im.raw=best.raw; im.rawKey=key; });
+      });
+    }); },Promise.resolve());
+  }).then(function(){
     if(!ocr||ocr.token!==token) return;            // 그 사이 그림을 닫았거나 다른 그림을 올림
-    var text=st.text;
+    var mg=mergeOcrRaws(job.imgs.map(function(im){return im.raw}));
+    var st=structureOcr(mg.raw), text=st.text;
     job.dropped=st.dropped;
     if(text.replace(/\s/g,'').length<10){
       job.stage='error'; job.msg='글자를 거의 찾지 못했다. 후기 부분을 고르거나 글자가 크게 보이게 다시 캡처한다.'; refreshOcr(); return;
     }
-    var how=putOcrText(job.code,text,!job.sel);
+    var how=putOcrText(job.code,text,job.imgs.some(function(im){return !im.sel}));
     job.stage='done'; job.ms=Date.now()-started;
-    job.msg='읽은 글을 아래 칸에 넣었다'+(how==='append'?'(있던 글 뒤에 붙임)':'')+'.'+
+    job.msg=(n>1?'그림 '+n+'장에서 ':'')+'읽은 글을 아래 칸에 넣었다'+(how==='append'?'(있던 글 뒤에 붙임)':'')+'.'+
+      (mg.overlap?' 앞 그림과 겹쳐 찍힌 줄 '+mg.overlap+'개는 한 번만 넣었다.':'')+
       (st.replies?' 글 1개와 답글 '+st.replies+'개로 나눴다.':'')+
       (st.dropped.length?' 시간·닉네임·답글달기 같은 줄 '+st.dropped.length+'개는 뺐다.':'')+
       ' 남은 닉네임·아이디가 없는지, 숫자와 ㎡ 표기가 그림과 같은지 확인한다(㎡는 숫자로 잘못 읽기 쉬움). 그림은 저장하지 않는다.'+
-      (text.length>1000?' 1,000자가 넘는다. 후기 부분만 골라 다시 읽는다.':'');
+      (text.length>1000?' 1,000자가 넘는다(지금 '+text.length.toLocaleString()+'자). 그림마다 후기 부분만 골라 다시 읽거나, 그림을 빼고 나눠 저장한다.':'');
     refreshOcr();
   }).catch(function(e){
     var why=e&&e.message;
@@ -1602,14 +1842,14 @@ function runOcr(){
     refreshOcr();
   }).then(function(){ if(ocr&&ocr.token===token) ocrLog=null; });
 }
-/* 클립보드·끌어다 놓기에서 그림 파일 하나 꺼내기. 글(text/plain)이 함께 있으면 글 붙여넣기로 본다 */
+/* 클립보드·끌어다 놓기에서 그림 파일 꺼내기(11/30 여러 장). 글(text/plain)이 함께 있으면 글 붙여넣기로 본다 */
 function imageFrom(dt,allowText){
   if(!dt) return null;
   if(!allowText){ try{ if((dt.getData('text/plain')||'').trim()) return null; }catch(e){} }
   var files=[].slice.call(dt.files||[]);
   if(!files.length&&dt.items) [].slice.call(dt.items).forEach(function(it){ if(it.kind==='file'){ var f=it.getAsFile(); if(f) files.push(f); } });
   var imgs=files.filter(function(f){return /^image\//.test(f.type||'')});
-  return imgs.length?{file:imgs[0],many:imgs.length>1}:null;
+  return imgs.length?imgs:null;
 }
 
 /* ================= 후기 카드 ================= */
@@ -1682,7 +1922,7 @@ function bindDetail(c){
   fs.addEventListener('drop',function(e){
     fs.classList.remove('drop');
     var f=imageFrom(e.dataTransfer,true); if(!f) return;
-    e.preventDefault(); startOcr(f.file,f.many);
+    e.preventDefault(); startOcr(f);
   });
   $('rvSave').addEventListener('click',function(){
     var err=validateReview(ta.value); var msg=$('rvMsg');
@@ -1724,7 +1964,12 @@ $('detail').addEventListener('click',function(e){
   // 11/26 캡처로 넣기
   if(t.id==='ocrBtn'){ var fi=$('ocrFile'); fi.value=''; fi.click(); return; }
   if(t.id==='ocrRun'){ runOcr(); return; }
-  if(t.id==='ocrClearSel'){ if(ocr) ocr.sel=null; refreshOcr(); return; }
+  if(t.id==='ocrClearSel'){ var oc=ocrCur(); if(oc) oc.sel=null; refreshOcr(); return; }
+  if(t.id==='ocrAdd'){ var fa=$('ocrFile'); fa.value=''; fa.click(); return; }   // 11/30 그림 더 넣기
+  if(t.id==='ocrPrev'){ ocrMove(-1); return; }
+  if(t.id==='ocrNext'){ ocrMove(1); return; }
+  if(t.id==='ocrDel'){ ocrRemove(); return; }
+  if(t.dataset.ocrPick!=null){ if(ocr&&ocr.stage!=='reading'){ ocr.cur=+t.dataset.ocrPick; refreshOcr(); } return; }
   if(t.id==='ocrAgain'){ if(ocr){ ocr.stage='pick'; ocr.note=''; } refreshOcr(); return; }
   if(t.id==='ocrClose'){ discardOcr(); refreshOcr(); return; }
   if(t.dataset.demoGo){ select(t.dataset.demoGo,false); return; }
@@ -1759,12 +2004,12 @@ function onAmountChange(s){
 document.addEventListener('paste',function(e){
   if(!ui.sel||!$('rvText')||$('setDlg').open||$('vaultDlg').open) return;
   var f=imageFrom(e.clipboardData,false);
-  if(f){ e.preventDefault(); startOcr(f.file,f.many); return; }
+  if(f){ e.preventDefault(); startOcr(f); return; }
   if(e.target===$('rvText')) setTimeout(function(){ if($('rvText')) applyHints($('rvText').value); },0);
 });
 $('detail').addEventListener('change',function(e){
   var s=e.target;
-  if(s.id==='ocrFile'){ var fl=s.files||[]; if(fl.length) startOcr(fl[0],fl.length>1); return; }
+  if(s.id==='ocrFile'){ var fl=[].slice.call(s.files||[]); if(fl.length) startOcr(fl); return; }
   if(s.dataset&&s.dataset.amt){ onAmountChange(s); return; }
   if(!s.dataset||!s.dataset.rate) return;
   var r=findReview(s.dataset.id); if(!r) return;
@@ -1999,13 +2244,14 @@ var flashT;
 function flash(t){ var b=$('banner'); b.hidden=false; b.textContent=t; clearTimeout(flashT); }
 
 /* ================= 시작 ================= */
-renderGuSelect();
+renderGuSelect(); readFilter(); renderFilterHints();
 $('region').textContent=IS_SAMPLE?'예시구 · 단지 '+CX.length+'곳':regionText();
 if(IS_SAMPLE){ var b=$('banner'); b.hidden=false; b.textContent='data.js가 없어 예시 데이터로 보여 준다(실제 단지 아님). collect.html로 data.js를 만들어 이 파일 옆에 둔다.'; }
 renderList(); renderDetail(); initMap();
 window.DanjiFact={goHome:goHome,maskText:maskText,validateReview:validateReview,dataRating:dataRating,verdict:verdict,checkAnalysis:checkAnalysis,ui:ui,select:select,
   parseWon:parseWon,amountCheck:amountCheck,feeUnitFor:feeUnitFor,readAmount:readAmount,BY:BY,setGu:setGu,GUS:GUS,
-  findAmountHints:findAmountHints,cleanOcrText:cleanOcrText,structureOcr:structureOcr,isTimeLine:isTimeLine,buildPrompt:buildPrompt,ocrState:function(){return ocr}};
+  findAmountHints:findAmountHints,cleanOcrText:cleanOcrText,structureOcr:structureOcr,isTimeLine:isTimeLine,buildPrompt:buildPrompt,ocrState:function(){return ocr},
+  mergeOcrRaws:mergeOcrRaws,passFilter:passFilter,parseNum:parseNum,fFee:fFee,fPK:fPK,resetFilter:resetFilter};
 })();
 </script>
 </body>
