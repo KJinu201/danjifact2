@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보 처리방침 · 단지팩트</title>
+<meta name="description" content="단지팩트가 처리하는 정보, 보내는 곳, 보관 기간, 지우는 방법.">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<!-- 이 문서는 실제 코드(index.html, api/analyze.js)가 하는 일과 같게 쓴다. 코드를 바꾸면 이 글과 index.html의 '이용·개인정보 안내'를 함께 고친다.
+     글꼴은 시스템 글꼴만 쓴다(이 페이지를 열 때 Google Fonts로 접속 기록이 가지 않게). -->
+<style>
+:root{--ink:#141414;--paper:#FAFAF8;--line:#D4D4D4;--mute:#6B6B6B;--soft:#F0F0EC}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15px;line-height:1.65}
+header{border-bottom:2px solid var(--ink);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header a.logo{font-weight:700;color:var(--ink);text-decoration:none;font-size:17px}
+header nav a{color:var(--ink);font-size:13.5px}
+main{max-width:760px;margin:0 auto;padding:24px 20px 64px}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:17px;margin:32px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:15px;margin:18px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:8px 0;padding-left:22px}
+li+li{margin-top:4px}
+.meta{color:var(--mute);font-size:13.5px}
+.box{border:1.5px solid var(--ink);background:var(--soft);padding:12px 14px;margin:16px 0}
+.box ul{margin:4px 0 0}
+.toc{columns:2;column-gap:24px;font-size:14px;padding-left:20px}
+@media (max-width:560px){.toc{columns:1}}
+.tbl{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700}
+a{color:var(--ink)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--soft);padding:0 3px}
+footer{border-top:2px solid var(--ink);padding:14px 20px;font-size:13px;color:var(--mute);text-align:center}
+footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="index.html">단지팩트</a>
+  <nav><a href="terms.html">이용약관</a></nav>
+</header>
+<main>
+<h1>개인정보 처리방침</h1>
+<p class="meta">시행일: 게시일부터 · 작성 기준일: 2026년 11월 30일 · 적용 대상: danjifact2.vercel.app</p>
+
+<p>단지팩트(이하 '서비스')를 운영하는 개인 개발자 김진우(이하 '운영자')는 「개인정보 보호법」 제30조에 따라, 서비스가 어떤 정보를 어떻게 다루는지 알리려고 이 처리방침을 공개합니다.</p>
+
+<div class="box">
+  <strong>한눈에 보기</strong>
+  <ul>
+    <li>회원 가입, 로그인, 쿠키, 방문 분석 도구가 없습니다.</li>
+    <li>후기, 평가, 분석 결과는 <strong>이용자의 브라우저에만</strong> 저장되고 단지팩트 서버에는 저장되지 않습니다.</li>
+    <li>AI 분석 버튼을 누를 때만 동·호수, 전화번호, 이메일을 가린 후기 글을 Google Gemini로 보냅니다.</li>
+    <li>분석 횟수를 제한하려고 접속 IP 주소를 서버 메모리에서 그날 동안만 셉니다. 파일이나 데이터베이스에 남기지 않습니다.</li>
+  </ul>
+</div>
+
+<ol class="toc">
+  <li><a href="#p1">처리 목적</a></li>
+  <li><a href="#p2">처리하는 정보와 보유 기간</a></li>
+  <li><a href="#p3">이용자 기기에만 저장되는 정보</a></li>
+  <li><a href="#p4">보유 기간과 파기</a></li>
+  <li><a href="#p5">외부 서비스와 국외 이전</a></li>
+  <li><a href="#p6">AI 기능과 학습 활용</a></li>
+  <li><a href="#p7">아동과 청소년</a></li>
+  <li><a href="#p8">자동 수집 장치(쿠키)</a></li>
+  <li><a href="#p9">안전성 확보 조치</a></li>
+  <li><a href="#p10">이용자의 권리와 행사 방법</a></li>
+  <li><a href="#p11">개인정보 보호책임자</a></li>
+  <li><a href="#p12">권익 침해 구제 방법</a></li>
+  <li><a href="#p13">처리방침의 변경</a></li>
+</ol>
+
+<h2 id="p1">1. 처리 목적</h2>
+<p>서비스는 아래 목적에만 정보를 처리하고, 다른 목적으로 쓰지 않습니다.</p>
+<ul>
+  <li><strong>AI 후기 분석 제공</strong>: 이용자가 붙여넣은 후기를 6개 항목(주차, 관리비, 교통, 소음, 관리 상태, 생활 편의)으로 나눕니다.</li>
+  <li><strong>남용 방지</strong>: 여러 사람이 함께 쓰는 기본 AI를 한 기기가 독점하지 못하게 분석 횟수를 제한합니다.</li>
+  <li><strong>서비스 운영과 오류 확인</strong>: 요청이 성공했는지, 왜 실패했는지 확인합니다.</li>
+</ul>
+
+<h2 id="p2">2. 처리하는 정보와 보유 기간</h2>
+<p>서비스는 이름, 연락처, 계정 같은 정보를 받지 않습니다. 단지팩트 서버(Vercel 서버 함수 <code>/api/analyze</code>)가 다루는 정보는 다음과 같습니다.</p>
+<div class="tbl"><table>
+  <thead><tr><th>정보</th><th>언제</th><th>목적</th><th>보관 방법과 기간</th></tr></thead>
+  <tbody>
+    <tr><td>접속 IP 주소</td><td>기본 AI로 분석을 요청할 때</td><td>분석 횟수 제한(한 기기 1분 5번, 하루 40번)</td><td>서버 메모리에서만 셉니다. 한국 시각 자정에 지우고, 서버 인스턴스가 끝나면 그 전에도 사라집니다. 파일, 데이터베이스, 기록(log)에 남기지 않습니다.</td></tr>
+    <tr><td>가린 후기 글(20~1,000자)</td><td>기본 AI로 분석을 요청할 때</td><td>Google Gemini에 분석을 맡기기</td><td>요청을 처리하는 동안만 메모리를 거쳐 갑니다(최대 약 40초). 저장하지 않습니다. 서버가 동·호수, 전화번호, 이메일을 한 번 더 가린 뒤 보냅니다.</td></tr>
+    <tr><td>처리 기록</td><td>분석 요청마다</td><td>오류 확인</td><td>글자 수, AI 응답 코드, 걸린 시간, 제한 코드만 남깁니다. 글 내용과 IP 주소는 남기지 않습니다. 기록은 Vercel의 보관 기간이 지나면 자동으로 지워집니다.</td></tr>
+  </tbody>
+</table></div>
+<p>이용자가 <strong>본인 AI 키</strong>를 고르면 후기 글은 단지팩트 서버를 거치지 않고 이용자의 브라우저에서 해당 AI 회사로 바로 갑니다. 이때 운영자는 아무 정보도 받지 않습니다.</p>
+<p>후기에는 원래 쓴 사람의 이름, 닉네임, 아이디가 들어 있을 수 있습니다. 서비스는 동·호수, 전화번호, 이메일만 자동으로 가리고, 이름과 닉네임은 모양이 정해져 있지 않아 가리지 못합니다. 이런 내용은 저장하거나 분석하기 전에 이용자가 직접 지워 주십시오.</p>
+
+<h2 id="p3">3. 이용자 기기에만 저장되는 정보</h2>
+<p>아래 정보는 이용자 브라우저의 저장소(localStorage)에만 있고 운영자에게 전송되지 않습니다. 운영자는 이 정보를 볼 수도, 지울 수도 없습니다.</p>
+<div class="tbl"><table>
+  <thead><tr><th>저장소 이름</th><th>내용</th><th>언제 저장하나</th></tr></thead>
+  <tbody>
+    <tr><td><code>danjifact:reviews</code></td><td>가린 후기 글, 출처, 직접 고른 평가, AI 분석 결과, 관리비 금액·면적·계절</td><td>후기를 저장할 때</td></tr>
+    <tr><td><code>danjifact:aiProvider</code>, <code>danjifact:aiModel</code></td><td>고른 AI 방식과 모델 이름</td><td>키 설정을 저장할 때</td></tr>
+    <tr><td><code>danjifact:aiKey</code></td><td>본인 AI 키</td><td>'이 브라우저에 저장'을 체크했을 때만</td></tr>
+    <tr><td><code>danjifact:kakaoJsKey</code></td><td>본인 카카오 키</td><td>'이 브라우저에 저장'을 체크했을 때만</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><strong>캡처로 넣기</strong>: 그림은 브라우저 안에서만 글자로 읽고, 어디에도 보내거나 저장하지 않습니다.</li>
+  <li><strong>백업 파일</strong>: 보관함에서 내려받는 파일(<code>danjifact-backup-…json</code>)은 이용자 기기에 저장되며, 키는 들어가지 않습니다.</li>
+  <li><strong>공유 링크</strong>: 단지 코드, 구, 검색 조건만 들어갑니다. 후기 글과 분석 결과는 들어가지 않습니다.</li>
+</ul>
+
+<h2 id="p4">4. 보유 기간과 파기</h2>
+<ul>
+  <li>서버 메모리의 IP 횟수는 한국 시각 자정에, 또는 서버 인스턴스가 끝날 때 자동으로 사라집니다. 후기 글은 응답을 보낸 즉시 메모리에서 사라집니다.</li>
+  <li>서버에는 파일이나 데이터베이스로 저장한 개인정보가 없어서 따로 파기할 대상이 없습니다.</li>
+  <li>이용자 기기의 정보는 이용자가 직접 지웁니다. 후기 하나는 후기 카드의 '삭제', 전부는 보관함의 '모든 후기 지우기'를 씁니다. 키는 키 설정에서 칸을 비우고 저장합니다. 브라우저 설정에서 이 사이트의 데이터를 지워도 됩니다.</li>
+</ul>
+
+<h2 id="p5">5. 외부 서비스와 국외 이전</h2>
+<p>운영자는 개인정보를 팔거나 다른 사람에게 제공하지 않습니다. 다만 서비스가 작동하려면 아래 회사가 정보를 받습니다. 국외 회사는 「개인정보 보호법」 제28조의8에 따라 알려야 하는 사항을 함께 적었습니다.</p>
+<div class="tbl"><table>
+  <thead><tr><th>회사(국가)</th><th>하는 일</th><th>받는 정보</th><th>언제, 어떻게</th><th>그 회사의 보관 기간</th></tr></thead>
+  <tbody>
+    <tr><td>Vercel Inc.(미국)<br><span class="meta">위탁: 호스팅, 서버 함수 실행</span></td><td>사이트 파일 전송, <code>/api/analyze</code> 실행</td><td>접속 IP 주소, 브라우저 정보, 요청 시각, 가린 후기 글(분석 요청 시)</td><td>사이트를 열 때와 분석을 요청할 때, HTTPS로 전송</td><td>Vercel 개인정보 처리방침에 따름</td></tr>
+    <tr><td>Google LLC(미국)<br><span class="meta">Gemini API</span></td><td>후기 글을 항목별로 나누기</td><td>가린 후기 글과 분석 지시문(IP 주소는 운영자 서버의 주소로 바뀌어 전달됨)</td><td>이용자가 분석 버튼을 누를 때만, HTTPS로 전송</td><td>Gemini API 추가 서비스 약관과 Google 개인정보처리방침에 따름. 아래 6번 참고</td></tr>
+    <tr><td>주식회사 카카오(한국)</td><td>지도 표시, 단지 근처 지하철역 찾기</td><td>접속 IP 주소, 브라우저 정보, 보고 있는 지도 위치와 단지 좌표</td><td>지도가 뜰 때와 단지를 열 때</td><td>카카오 개인정보 처리방침에 따름</td></tr>
+    <tr><td>Google LLC(미국)<br><span class="meta">Google Fonts</span></td><td>화면 글꼴 전송</td><td>접속 IP 주소, 브라우저 정보</td><td>서비스 화면을 열 때</td><td>Google 개인정보처리방침에 따름</td></tr>
+    <tr><td>jsDelivr(공개 CDN, 여러 나라의 서버)</td><td>글자 읽기 도구(Tesseract.js) 전송</td><td>접속 IP 주소, 브라우저 정보</td><td>'캡처로 넣기'를 처음 쓸 때만</td><td>jsDelivr 개인정보 처리방침에 따름</td></tr>
+    <tr><td>본인 키 사용 시: Google LLC 또는 Anthropic PBC(미국)</td><td>후기 분석</td><td>가린 후기 글, 이용자 IP 주소</td><td>이용자 브라우저에서 바로 전송(운영자 서버를 거치지 않음)</td><td>이용자와 그 회사 사이의 약관에 따름</td></tr>
+  </tbody>
+</table></div>
+<p>국외 이전을 원하지 않으면 AI 분석과 '캡처로 넣기'를 쓰지 않으면 됩니다. 단지 검색, 지도, 공공데이터 팩트체크는 그대로 쓸 수 있습니다.</p>
+
+<h2 id="p6">6. AI 기능과 학습 활용</h2>
+<ul>
+  <li><strong>수집과 저장</strong>: 단지팩트 서버는 입력한 후기 글을 저장하지 않습니다(2번 참고).</li>
+  <li><strong>단지팩트의 학습</strong>: 운영자는 입력한 글로 AI 모델을 학습시키지 않습니다.</li>
+  <li><strong>Google의 활용</strong>: 단지팩트 기본 AI는 Gemini API 무료 등급으로 운영됩니다. Google 약관상 무료 등급으로 보낸 글과 응답은 Google이 제품을 개선하는 데 쓰고, 사람 검토자가 읽을 수 있습니다. 그래서 서비스는 가린 글만 보내고, 이용자에게도 개인정보를 지운 뒤 보내 달라고 안내합니다.</li>
+  <li><strong>학습 활용을 피하는 방법</strong>: AI 분석을 쓰지 않거나, 결제 정보가 등록된 본인 키를 키 설정에 넣어 사용합니다(이때는 그 키의 약관이 적용됩니다).</li>
+  <li><strong>AI 결과의 한계</strong>: 분석 결과는 AI가 만든 것이라 틀릴 수 있습니다. 서비스는 AI가 낸 근거 문장이 원래 후기에 그대로 있는지 확인하고, 없으면 그 근거를 버립니다.</li>
+  <li><strong>부적절한 결과 신고</strong>: 잘못되거나 부적절한 분석 결과는 11번의 연락처로 알려 주십시오.</li>
+</ul>
+
+<h2 id="p7">7. 아동과 청소년</h2>
+<p>서비스는 만 14세 미만 아동의 개인정보를 따로 수집하지 않습니다. Google Gemini API 약관에 따라 <strong>AI 후기 분석 기능은 만 18세 이상만</strong> 쓸 수 있습니다.</p>
+
+<h2 id="p8">8. 자동 수집 장치(쿠키)</h2>
+<p>단지팩트는 쿠키, 방문 분석 도구, 광고 추적 도구를 쓰지 않습니다. 3번의 브라우저 저장소(localStorage)는 이용자가 저장한 내용을 다음 방문 때 보여 주는 데만 쓰고 운영자에게 전송되지 않습니다. 5번의 외부 서비스가 쓰는 쿠키나 기록은 각 회사의 정책을 따르며, 브라우저 설정에서 막거나 지울 수 있습니다.</p>
+
+<h2 id="p9">9. 안전성 확보 조치</h2>
+<ul>
+  <li>모든 전송은 HTTPS로 암호화합니다.</li>
+  <li>기본 AI 키는 Vercel 환경변수에만 두고, 코드, 저장소, 브라우저에 보내지 않습니다.</li>
+  <li>서버는 정해진 분석 지시문만 Gemini에 보내고, 허용한 주소(단지팩트 배포 주소)에서 온 요청만 받습니다.</li>
+  <li>저장하기 전과 보내기 전에 동·호수, 전화번호, 이메일을 가리고, 서버가 한 번 더 가립니다.</li>
+  <li>서버에 개인정보를 저장하지 않아, 유출될 수 있는 저장 데이터를 최소로 줄였습니다.</li>
+  <li>외부에서 받는 글자 읽기 도구는 무결성 값(SRI)으로 파일이 바뀌지 않았는지 확인한 뒤 실행합니다.</li>
+</ul>
+
+<h2 id="p10">10. 이용자의 권리와 행사 방법</h2>
+<p>이용자는 언제든지 자기 개인정보의 열람, 정정, 삭제, 처리 정지를 요구할 수 있습니다. 단지팩트 서버에는 저장된 정보가 없으므로, 브라우저에 있는 정보는 4번의 방법으로 이용자가 바로 확인하고 지울 수 있습니다. 그 밖의 문의나 요구는 11번 연락처로 보내 주시면 지체 없이 답하겠습니다.</p>
+
+<h2 id="p11">11. 개인정보 보호책임자</h2>
+<ul>
+  <li>성명: <strong>김진우</strong></li>
+  <li>직위: 단지팩트 운영자(1인 개발)</li>
+  <li>연락처: <a href="mailto:gyals430836@gmail.com"><strong>gyals430836@gmail.com</strong></a></li>
+</ul>
+
+<h2 id="p12">12. 권익 침해 구제 방법</h2>
+<p>개인정보 침해에 대한 상담이나 신고는 아래 기관에 할 수 있습니다.</p>
+<ul>
+  <li>개인정보침해 신고센터: privacy.kisa.or.kr, 국번 없이 118</li>
+  <li>개인정보 분쟁조정위원회: www.kopico.go.kr, 1833-6972</li>
+  <li>대검찰청: www.spo.go.kr, 국번 없이 1301</li>
+  <li>경찰청: ecrm.police.go.kr, 국번 없이 182</li>
+</ul>
+
+<h2 id="p13">13. 처리방침의 변경</h2>
+<p>처리하는 정보나 외부 서비스가 바뀌면 이 처리방침을 고치고, 시행 7일 전부터 서비스 첫 화면에 알립니다. 이용자에게 불리한 변경은 30일 전부터 알립니다.</p>
+<ul>
+  <li>2026-11-30: 처음 작성</li>
+</ul>
+</main>
+<footer><a href="index.html">단지팩트로 돌아가기</a> · <a href="terms.html">이용약관</a> · <strong>개인정보 처리방침</strong></footer>
+</body>
+</html>

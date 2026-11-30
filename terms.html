@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이용약관 · 단지팩트</title>
+<meta name="description" content="단지팩트 이용 조건, 판정의 한계, 자료 출처와 라이선스.">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<!-- 이 문서의 기능 설명은 실제 코드(index.html, api/analyze.js)와 같게 쓴다. 기능·자료가 바뀌면 함께 고친다. 글꼴은 시스템 글꼴만 쓴다. -->
+<style>
+:root{--ink:#141414;--paper:#FAFAF8;--line:#D4D4D4;--mute:#6B6B6B;--soft:#F0F0EC}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15px;line-height:1.65}
+header{border-bottom:2px solid var(--ink);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header a.logo{font-weight:700;color:var(--ink);text-decoration:none;font-size:17px}
+header nav a{color:var(--ink);font-size:13.5px;font-weight:700}
+main{max-width:760px;margin:0 auto;padding:24px 20px 64px}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:17px;margin:32px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+p{margin:8px 0}
+ol,ul{margin:8px 0;padding-left:22px}
+li+li{margin-top:4px}
+.meta{color:var(--mute);font-size:13.5px}
+.box{border:1.5px solid var(--ink);background:var(--soft);padding:12px 14px;margin:16px 0}
+.tbl{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700}
+a{color:var(--ink)}
+footer{border-top:2px solid var(--ink);padding:14px 20px;font-size:13px;color:var(--mute);text-align:center}
+footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="index.html">단지팩트</a>
+  <nav><a href="privacy.html">개인정보 처리방침</a></nav>
+</header>
+<main>
+<h1>이용약관</h1>
+<p class="meta">시행일: 게시일부터 · 작성 기준일: 2026년 11월 30일 · 적용 대상: danjifact2.vercel.app</p>
+
+<div class="box">
+  <strong>꼭 알아 둘 점</strong>
+  <ul>
+    <li>단지팩트의 판정과 AI 분석은 <strong>참고용</strong>입니다. 계약, 매매, 임대 같은 결정은 현장 확인과 공식 자료로 하십시오.</li>
+    <li>AI 분석 결과는 <strong>인공지능이 만든 결과</strong>라 틀릴 수 있습니다.</li>
+    <li>붙여넣는 후기는 원래 쓴 사람의 글입니다. 본인이 참고하는 데만 쓰고 다시 퍼뜨리지 마십시오.</li>
+  </ul>
+</div>
+
+<h2>제1조 (목적)</h2>
+<p>이 약관은 개인 개발자 김진우(이하 '운영자')가 제공하는 단지팩트(이하 '서비스')를 이용하는 조건과 절차, 운영자와 이용자의 권리와 의무를 정합니다.</p>
+
+<h2>제2조 (서비스 내용)</h2>
+<ol>
+  <li>서울 공동주택 단지의 공공데이터(세대수, 주차대수, 관리비 등)를 검색하고 지도에서 보여 줍니다.</li>
+  <li>이용자가 붙여넣거나 캡처로 넣은 거주 후기를 AI가 6개 항목으로 나누고, 주차와 관리비는 공공데이터와 같은 구 단지끼리 비교해 '일치', '엇갈림', '판단 보류', '데이터 없음'으로 보여 줍니다.</li>
+  <li>후기 보관함, 백업 파일 저장과 불러오기, 단지·조건 공유 링크를 제공합니다.</li>
+  <li>서비스는 무료입니다. 회원 가입이 없고 광고를 싣지 않습니다.</li>
+</ol>
+
+<h2>제3조 (약관의 효력과 변경)</h2>
+<ol>
+  <li>이 약관은 서비스 화면에 게시하면 효력이 생기고, 이용자가 서비스를 쓰면 이 약관에 동의한 것으로 봅니다.</li>
+  <li>운영자는 관련 법령을 어기지 않는 범위에서 약관을 바꿀 수 있습니다. 바꿀 때는 시행 7일 전부터, 이용자에게 불리하면 30일 전부터 서비스 첫 화면에 알립니다.</li>
+</ol>
+
+<h2>제4조 (판정과 AI 결과의 성격)</h2>
+<ol>
+  <li>'좋음', '보통', '나쁨'은 같은 구 안에서 값이 있는 단지를 줄 세워 상위 1/3, 가운데, 하위 1/3로 나눈 상대 순위입니다. 단지의 품질이나 가치를 평가한 것이 아닙니다.</li>
+  <li>관리비는 화면에 표시한 기간(예: 2026년 1~8월)의 자료로 계산한 ㎡당 단가와, 이를 면적에 곱한 추정값입니다. 실제 고지 금액과 다를 수 있습니다.</li>
+  <li>공공데이터는 관리주체가 입력한 값이라 틀리거나 늦게 반영될 수 있습니다. 서비스는 자료를 고치지 않고 그대로 씁니다.</li>
+  <li>AI 분석은 Google Gemini 같은 외부 인공지능이 후기 글만 보고 만든 결과입니다. 서비스는 AI가 낸 근거 문장이 원래 후기에 있는지 확인하지만, 결과가 맞다고 보장하지 않습니다.</li>
+  <li>'엇갈림'은 후기와 공공데이터의 평가가 다르다는 뜻일 뿐, 후기를 쓴 사람이 거짓을 말했다는 뜻이 아닙니다.</li>
+</ol>
+
+<h2>제5조 (이용자의 의무)</h2>
+<ol>
+  <li>이용자는 본인이 읽을 권리가 있는 후기만 넣고, 넣은 후기를 본인이 참고하는 데만 씁니다. 후기를 가져온 사이트나 앱의 이용 규칙도 지킵니다.</li>
+  <li>후기를 저장하거나 분석하기 전에 다른 사람의 이름, 닉네임, 아이디 같은 개인정보를 지웁니다. 서비스는 동·호수, 전화번호, 이메일만 자동으로 가립니다.</li>
+  <li>AI 후기 분석은 만 18세 이상만 씁니다(Google Gemini API 약관).</li>
+  <li>다음 행위를 하지 않습니다.
+    <ul>
+      <li>프로그램 등으로 기본 AI(<code>/api/analyze</code>)를 자동으로 반복 호출하거나, 횟수 제한을 피하는 행위</li>
+      <li>후기 분석과 관계없는 글을 보내 기본 AI를 다른 용도로 쓰는 행위</li>
+      <li>서비스의 판정 화면을 특정 단지나 사람을 비방하는 데 쓰는 행위</li>
+      <li>서비스 운영을 방해하거나 법령을 어기는 행위</li>
+    </ul>
+  </li>
+  <li>본인 AI 키나 카카오 키를 넣는 경우 그 키의 관리 책임과 요금은 이용자에게 있습니다. 공용 기기에서는 '이 브라우저에 저장'을 체크하지 마십시오.</li>
+</ol>
+
+<h2>제6조 (기본 AI 이용 제한)</h2>
+<p>여러 이용자가 함께 쓰는 기본 AI는 한 기기당 1분 5번, 하루 40번, 서비스 전체 하루 500번까지 분석할 수 있습니다. 한도가 차거나 AI 회사의 사정으로 분석이 안 될 때는 시간을 두고 다시 하거나 본인 키를 쓸 수 있습니다. 운영자는 남용이 확인되면 제한을 바꾸거나 기본 AI를 멈출 수 있습니다.</p>
+
+<h2>제7조 (데이터 보관 책임)</h2>
+<p>후기와 분석 결과는 이용자의 브라우저에만 저장되고 운영자는 이를 복구할 수 없습니다. 브라우저 데이터를 지우거나 기기를 바꾸기 전에는 보관함의 '백업 파일 저장'으로 직접 보관하십시오.</p>
+
+<h2>제8조 (서비스의 변경과 중단)</h2>
+<ol>
+  <li>운영자는 개인이 운영하는 무료 서비스의 특성상 기능을 바꾸거나 서비스를 중단할 수 있습니다. 미리 알릴 수 있으면 첫 화면에 알립니다.</li>
+  <li>외부 서비스(Vercel, Google, 카카오, 공공데이터포털)의 장애나 정책 변경으로 일부 기능이 멈출 수 있습니다.</li>
+</ol>
+
+<h2>제9조 (책임의 한계)</h2>
+<ol>
+  <li>운영자는 제4조의 성격을 가진 정보를 무료로 제공하며, 이용자가 그 정보를 근거로 내린 결정의 결과에 대해서는 운영자의 고의나 중대한 과실이 없는 한 책임지지 않습니다.</li>
+  <li>이용자가 제5조를 어겨 생긴 문제는 이용자가 책임집니다.</li>
+</ol>
+
+<h2>제10조 (권리 침해 신고와 문의)</h2>
+<p>서비스의 정보가 사실과 다르거나, 단지 판정이나 시연 예문이 권리를 침해한다고 생각하면 아래로 알려 주십시오. 확인 후 고치거나 내리겠습니다. 시연용 후기는 시연을 위해 운영자가 직접 쓴 예문이며 실제 거주자의 후기가 아닙니다.</p>
+<ul><li>연락처: <a href="mailto:gyals430836@gmail.com"><strong>gyals430836@gmail.com</strong></a></li></ul>
+
+<h2>제11조 (준거법)</h2>
+<p>이 약관은 대한민국 법을 따릅니다.</p>
+
+<h2 id="sources">부록 1. 자료 출처</h2>
+<div class="tbl"><table>
+  <thead><tr><th>자료</th><th>제공</th><th>쓰는 곳</th></tr></thead>
+  <tbody>
+    <tr><td>공동주택 기본 정보제공 서비스(V5) 기본·상세 정보조회</td><td>국토교통부, 공공데이터포털(data.go.kr)</td><td>세대수, 동 수, 사용승인일, 주차대수, 교통</td></tr>
+    <tr><td>공동주택 단지 관리비 정보</td><td>국토교통부, 공동주택관리정보시스템(K-apt, www.k-apt.go.kr)</td><td>㎡당 관리비(총액·공용관리비)</td></tr>
+    <tr><td>공동주택 단지 면적 정보</td><td>국토교통부, 공동주택관리정보시스템(K-apt)</td><td>부과면적, 전용면적별 세대수</td></tr>
+    <tr><td>지도, 주소 좌표, 지하철역 검색</td><td>카카오맵 API</td><td>지도, 단지 위치, 가까운 역</td></tr>
+  </tbody>
+</table></div>
+<p class="meta">공공데이터는 각 데이터 상세 페이지에 표시된 이용허락범위에 따라 이용합니다. 서비스는 원자료를 가공(단가 계산, 순위 비교)해 보여 주며, 공공기관이 서비스를 후원하거나 내용을 보증하지 않습니다.</p>
+
+<h2 id="licenses">부록 2. 오픈소스와 글꼴</h2>
+<div class="tbl"><table>
+  <thead><tr><th>이름</th><th>라이선스</th><th>쓰는 곳</th></tr></thead>
+  <tbody>
+    <tr><td>Tesseract.js 7.0.0</td><td>Apache License 2.0</td><td>캡처 글자 읽기</td></tr>
+    <tr><td>@tesseract.js-data/kor 1.0.0(한국어 학습 데이터)</td><td>MIT License</td><td>캡처 글자 읽기</td></tr>
+    <tr><td>IBM Plex Sans KR, IBM Plex Mono</td><td>SIL Open Font License 1.1</td><td>서비스 화면 글꼴(Google Fonts로 전송)</td></tr>
+  </tbody>
+</table></div>
+<p class="meta">소스 코드: github.com/ido39203/danjifact2 · AI 바이브코딩 미니 웹서비스 과제(1인 개발)</p>
+</main>
+<footer><a href="index.html">단지팩트로 돌아가기</a> · <strong>이용약관</strong> · <a href="privacy.html"><strong>개인정보 처리방침</strong></a></footer>
+</body>
+</html>
