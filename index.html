@@ -4,6 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>단지팩트</title>
+<!-- 11/30 링크 미리보기(카카오톡·문자·SNS)와 아이콘. 미리보기 이미지는 절대 주소여야 해서 배포 주소를 적는다 -->
+<meta name="description" content="아파트 거주 후기를 붙여넣으면 AI가 주차·관리비·교통 등 6개 항목으로 나누고, 주차와 관리비는 공공데이터와 맞는지 보여 준다. 서울 25개 구 3,137개 단지.">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23141414'/%3E%3Cpath fill='%23FAFAF8' d='M5 27V12h8v15zM15 27V5h12v22z'/%3E%3Cpath fill='%23141414' d='M7 15h4v2.5H7zM7 20.5h4V23H7z'/%3E%3Cpath fill='none' stroke='%23141414' stroke-width='3' d='M17.6 15.6l3 3.2 4.8-6.6'/%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="단지팩트">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="단지팩트 · 아파트 후기, 공공데이터로 팩트체크">
+<meta property="og:description" content="아파트 거주 후기를 붙여넣으면 AI가 주차·관리비·교통 등 6개 항목으로 나누고, 주차와 관리비는 공공데이터와 맞는지 보여 준다. 서울 25개 구 3,137개 단지.">
+<meta property="og:url" content="https://danjifact2.vercel.app/">
+<meta property="og:image" content="https://danjifact2.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="단지팩트: 이 아파트 후기, 데이터와 맞을까? 주차·관리비 팩트체크 예시">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -188,6 +205,26 @@ dialog .check{display:flex;gap:6px;align-items:center;font-weight:400}
 dialog h3{font-size:14px;margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 dialog h3:first-child{margin-top:0;padding-top:0;border-top:0}
 .vrow{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
+/* 11/30 안내 줄(닫기 버튼) */
+.banner:not([hidden]){display:flex;gap:10px;align-items:center;justify-content:space-between}
+.banner button.text{flex:0 0 auto;font-size:13px;padding:0 4px}
+/* 11/30 공유 링크 */
+.sharebar{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.sharebar button{display:flex;gap:6px;align-items:center;padding:4px 10px;font-size:13px}
+.sharemsg{font-size:12.5px;color:var(--mute)}
+.sharemsg input{margin-top:4px;font-size:12px;padding:4px 6px}
+.filt .actions .sharemsg{flex-basis:100%}
+/* 11/30 보관함 백업·불러오기 */
+.imp{border:1.5px dashed var(--ink);background:var(--soft);padding:10px 12px;margin-top:10px;font-size:13.5px}
+.imp ul{margin:6px 0 0;padding-left:18px}
+.imp.err{border-style:solid;font-weight:500}
+/* 11/30 이용·개인정보 안내 */
+.about p,.about li{font-size:13.5px}
+.about p{margin:6px 0 0}
+.about ul{margin:6px 0 0;padding-left:18px}
+.about li+li{margin-top:3px}
+.aboutlink{margin-top:10px}
+.aboutlink button.text{padding:0;font-size:12.5px;color:var(--mute)}
 
 @media (max-width:860px){
   .layout{grid-template-columns:1fr;background:var(--paper)}
@@ -237,7 +274,7 @@ dialog h3:first-child{margin-top:0;padding-top:0;border-top:0}
           <div class="fh" id="f_fee_hint"></div>
           <div class="fk">정렬 <select id="f_sort" aria-label="목록 정렬"><option value="name">이름순</option><option value="hh">세대수 많은 순</option><option value="pk">세대당 주차 많은 순</option><option value="fee">관리비 낮은 순</option></select></div>
           <div class="fm" id="filtMsg" aria-live="polite"></div>
-          <div class="actions"><button type="button" class="ghost" id="filtReset">조건 지우기</button></div>
+          <div class="actions"><button type="button" class="ghost" id="filtReset">조건 지우기</button><button type="button" class="ghost" id="filtShare">이 조건 링크 복사</button><span class="sharemsg" id="filtShareMsg" aria-live="polite"></span></div>
         </div>
       </details>
       <div class="count" id="count"></div>
@@ -274,12 +311,54 @@ dialog h3:first-child{margin-top:0;padding-top:0;border-top:0}
     <label class="check"><input type="checkbox" id="kkSave"> 이 브라우저에 저장</label>
     <div class="actions"><button type="button" id="setSave">저장</button><span class="msg" id="setMsg"></span></div>
     <p class="small">본인 키는 이 브라우저에서 AI 서비스와 카카오로만 보낸다. 어느 쪽이든 후기는 개인정보를 가린 글만 보낸다.</p>
+    <div class="aboutlink"><button type="button" class="text" data-open-about>이용·개인정보 안내</button></div>
   </div>
 </dialog>
 
 <dialog id="vaultDlg">
   <div class="dh">후기 보관함<button class="text" type="button" data-close>닫기</button></div>
   <div class="db" id="vaultBody"></div>
+  <input type="file" id="impFile" accept=".json,application/json" hidden>
+</dialog>
+
+<!-- 11/30 이용·개인정보 안내: 실제 코드(index.html, api/analyze.js)가 하는 일과 같게 쓴다. 코드를 바꾸면 이 글도 고친다 -->
+<dialog id="aboutDlg" aria-labelledby="aboutTitle">
+  <div class="dh"><span id="aboutTitle">이용·개인정보 안내</span><button class="text" type="button" data-close>닫기</button></div>
+  <div class="db about">
+    <p class="small" style="margin-top:0">2026년 11월 30일 기준. 회원 가입·로그인이 없고, 단지팩트는 쿠키나 방문 분석 도구를 쓰지 않는다.</p>
+    <h3>단지팩트가 하는 일</h3>
+    <ul>
+      <li>다른 곳에서 읽은 아파트 거주 후기를 붙여넣으면 AI가 6개 항목으로 나누고, 주차와 관리비는 공공데이터와 비교해 보여 준다.</li>
+      <li>판정은 같은 구 단지끼리 비교한 참고용이다. 공공데이터에도 틀린 값이 있을 수 있고 AI도 틀릴 수 있다. 계약·매매 같은 결정은 현장 확인과 공식 자료로 한다.</li>
+      <li>단지 정보: 공공데이터포털 공동주택 기본 정보, K-apt 관리비·면적 정보(<span id="aboutPeriod">2026년 1~8월 자료</span>). 지하철역은 카카오 지도 검색.</li>
+      <li>시연용 후기는 시연을 위해 직접 쓴 예문이다(실제 거주자 후기 아님).</li>
+    </ul>
+    <h3>후기를 붙여넣을 때</h3>
+    <ul>
+      <li>붙여넣는 후기는 원래 쓴 사람의 글이다. 본인이 참고하는 데만 쓰고 다시 퍼뜨리지 않는다. 글을 가져온 사이트·앱의 이용 규칙도 따른다.</li>
+      <li>저장할 때 동·호수, 전화번호, 이메일은 자동으로 가린다. 이름·닉네임·아이디는 모양이 정해져 있지 않아 자동으로 가리지 못하므로 저장 전에 직접 지운다.</li>
+    </ul>
+    <h3>저장되는 곳</h3>
+    <ul>
+      <li>후기, 고른 평가, AI 분석 결과, 관리비 금액은 이 브라우저(localStorage)에만 저장한다. 단지팩트 서버에는 저장하지 않는다. 다른 기기·브라우저에서는 보이지 않고, 브라우저 사이트 데이터를 지우면 사라진다. 옮기거나 지키려면 보관함의 백업 파일 저장을 쓴다.</li>
+      <li>본인 AI 키와 카카오 키는 '이 브라우저에 저장'을 체크했을 때만 이 브라우저에 둔다. 백업 파일에는 키를 넣지 않는다.</li>
+      <li>공유 링크에는 단지 코드, 구, 조건만 들어간다. 후기 글과 분석 결과는 들어가지 않는다.</li>
+    </ul>
+    <h3>밖으로 보내는 것</h3>
+    <ul>
+      <li>AI 후기 분석(단지팩트 기본 AI): 분석 버튼을 누를 때만, 가린 후기 글을 단지팩트 서버(Vercel)를 거쳐 Google Gemini API로 보낸다. 서버는 글을 저장하거나 기록에 남기지 않고 글자 수와 결과 코드만 남긴다. 한 기기 1분 5번·하루 40번 제한을 세려고 접속 IP 주소를 서버 메모리에서 그날 동안만 센다.</li>
+      <li>기본 AI는 Gemini API 무료 등급으로 돌린다. Google 정책상 무료 등급으로 보낸 글과 응답은 Google이 서비스 개선에 쓰고 사람이 검토할 수 있다. 그래서 가린 글만 보낸다.</li>
+      <li>본인 키를 고르면 이 브라우저에서 Google(Gemini) 또는 Anthropic(Claude)으로 바로 보내고 단지팩트 서버를 거치지 않는다. 그 회사의 약관과 요금이 적용된다.</li>
+      <li>캡처로 넣기: 그림은 이 브라우저 안에서만 읽고 어디로도 보내지 않으며 저장하지 않는다. 처음 쓸 때 글자 읽기 도구를 jsDelivr에서 받는다.</li>
+      <li>지도와 가까운 역 찾기는 카카오맵을 쓴다(단지 좌표를 카카오에 보내 역을 찾음). 글꼴은 Google Fonts에서, 사이트는 Vercel에서 받는다. 이 서비스들은 접속 기록(IP 주소, 브라우저 정보)을 각자의 정책에 따라 처리한다.</li>
+    </ul>
+    <h3>지우기</h3>
+    <ul>
+      <li>후기 하나는 후기 카드의 삭제, 전부는 보관함의 모든 후기 지우기. 키는 키 설정에서 칸을 비우고 저장한다. 브라우저 설정에서 이 사이트의 데이터를 지워도 된다.</li>
+    </ul>
+    <h3>만든 곳</h3>
+    <p>AI 바이브코딩 미니 웹서비스 과제(1인 개발). 소스 코드: github.com/ido39203/danjifact2</p>
+  </div>
 </dialog>
 
 <script>
@@ -2278,7 +2357,8 @@ function ssSet(k,v){try{ if(v==null||v==='') sessionStorage.removeItem(k); else 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n,d){ if(n==null||!isFinite(n)) return null; return Number(n).toLocaleString('ko-KR',{maximumFractionDigits:d||0,minimumFractionDigits:d||0}); }
 var ICON={pin:'<svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
-  img:'<svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v14H3z"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg>'};
+  img:'<svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v14H3z"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg>',
+  link:'<svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'};
 
 var DATA=window.DANJI_DATA||window.DANJI_SAMPLE;
 var IS_SAMPLE=!window.DANJI_DATA;
@@ -2543,7 +2623,7 @@ function onFilterChange(e){
     // 기준을 바꾸면 단위가 달라지므로 그 항목 칸을 비운다(세대당 1.2대 → 총 1.2대로 잘못 걸리지 않게)
     var k=e.target.id==='f_pk_kind'?'pk':'fee'; $('f_'+k+'_min').value=''; $('f_'+k+'_max').value='';
   }
-  readFilter(); renderFilterHints(); renderList();
+  readFilter(); renderFilterHints(); renderList(); syncUrl(false);   // 11/30 공유 링크(입력마다 뒤로 가기가 쌓이지 않게 바꾸기만)
   clearTimeout(filtPinT); filtPinT=setTimeout(function(){ showPins(false); },250);   // 핀 3,000여 개를 다시 올리는 일은 입력이 멈춘 뒤 한 번만
 }
 function resetFilter(){
@@ -2552,7 +2632,8 @@ function resetFilter(){
   ui.f=JSON.parse(JSON.stringify(F_DEF)); readFilter(); renderFilterHints();
 }
 ['input','change'].forEach(function(ev){ $('filt').addEventListener(ev,function(e){ if(e.target.matches('input,select')) onFilterChange(e); }); });
-$('filtReset').addEventListener('click',function(){ resetFilter(); renderList(); showPins(false); });
+$('filtReset').addEventListener('click',function(){ resetFilter(); renderList(); showPins(false); syncUrl(false); });
+$('filtShare').addEventListener('click',function(){ copyShare($('filtShareMsg'),'조건'); });
 
 /* ================= 목록 ================= */
 function sortList(a){
@@ -2602,6 +2683,7 @@ function setGu(g,opt){
   renderFilterHints();   // 11/30 조건 칸 안내(중간값)는 고른 구 기준
   renderList(); $('list').scrollTop=0;
   showPins(!opt.keepView);
+  syncUrl(true);   // 11/30 공유 링크
 }
 $('gu').addEventListener('change',function(e){ setGu(e.target.value); });
 $('list').addEventListener('click',function(e){ var b=e.target.closest('button[data-code]'); if(b) select(b.getAttribute('data-code'),true); });
@@ -2702,11 +2784,22 @@ function focusPin(code){
 
 /* ================= 상세 ================= */
 /* 11/08: 휴대폰 폭에서는 목록에서 골라도 지도와 상세가 보이도록 지도 위쪽으로 내려 줌(이전에는 목록에서 고르면 화면이 그대로였음) */
-function select(code,fromList){
+function select(code,fromList,opt){
+  opt=opt||{};
   var c=BY[code];
   if(c&&ui.gu&&c.gu!==ui.gu) setGu(c.gu,{keepView:true});   // 11/29 다른 구 단지(둘러보기 버튼 등)를 고르면 그 구로
   ui.sel=code; renderList(); renderDetail(); focusPin(code);
-  if(window.matchMedia('(max-width:860px)').matches) $('map').scrollIntoView({behavior:'smooth',block:'start'});
+  document.title=c?c.name+' · 단지팩트':'단지팩트';   // 11/30 방문 기록·탭에서 단지 이름이 보이게
+  syncUrl(true);   // 11/30 공유 링크: 주소에 단지 코드
+  if(!opt.noScroll&&window.matchMedia('(max-width:860px)').matches) $('map').scrollIntoView({behavior:'smooth',block:'start'});
+}
+/* 11/30 단지 선택만 푼다(구·조건은 그대로). 뒤로 가기로 단지 없는 주소가 됐을 때 */
+function clearSel(){
+  document.title='단지팩트';
+  if(!ui.sel) return;
+  ui.sel=null; renderList(); renderDetail();
+  Object.keys(pins).forEach(function(k){pins[k].classList.remove('on')});
+  if(label){ label.setMap(null); label=null; }
 }
 /* 11/08: 로고를 누르면 처음 화면(단지 고르기 전, 검색어·관리비 기준 초기화, 지도 처음 위치)으로 */
 function goHome(){
@@ -2716,13 +2809,14 @@ function goHome(){
   else if(hadF) showPins(false);
   discardOcr();   // 11/26 올린 캡처 그림은 처음 화면으로 가면 지움(쓰던 글은 단지별 초안에 남음)
   $('q').value='';
-  ['setDlg','vaultDlg'].forEach(function(id){ var d=$(id); if(d.open) d.close(); });
+  ['setDlg','vaultDlg','aboutDlg'].forEach(function(id){ var d=$(id); if(d.open) d.close(); });
   renderList(); renderDetail();
   Object.keys(pins).forEach(function(k){pins[k].classList.remove('on')});
   if(label){ label.setMap(null); label=null; }
   if(map&&mapHome&&window.kakao){ map.setLevel(mapHome.level); map.setCenter(new window.kakao.maps.LatLng(mapHome.lat,mapHome.lng)); }
   $('list').scrollTop=0;
   window.scrollTo(0,0);
+  document.title='단지팩트'; syncUrl(true);   // 11/30 공유 링크: 처음 화면 주소
 }
 function yearOf(d){ d=String(d||''); return d.length>=4?d.slice(0,4)+'년':null; }
 function renderDetail(){
@@ -2730,6 +2824,7 @@ function renderDetail(){
   var pr=dataRating('parking',c), fr=dataRating('fee',c);
   var html='';
   html+='<h1 class="cx">'+esc(c.name)+'</h1><p class="addr">'+ICON.pin+' '+esc(c.address||c.jibun||'주소 없음')+'</p>';
+  html+='<div class="sharebar"><button type="button" class="ghost" id="shareBtn">'+ICON.link+'이 단지 링크 복사</button><span class="sharemsg" id="shareMsg" aria-live="polite"></span></div>';   // 11/30 공유 링크
   if(c.geo&&c.geo.check) html+='<div class="warn">지도 위치는 '+esc(c.geo.method)+' 검색 결과라 확인 필요</div>';
   // 단지 정보
   html+='<section class="card"><h2>단지 정보 <span class="note">공공데이터 · '+esc(periodText(DATA.meta.feePeriod))+'(관리비) · 지하철은 카카오 지도 역 검색</span></h2>';
@@ -2758,7 +2853,8 @@ function emptyHtml(){
   var area=IS_SAMPLE?'예시 데이터(실제 단지 아님)':areaText();   // 11/29 구가 여럿이면 'N개 구'
   var h='<section class="card intro"><h2>단지팩트는</h2>'+
     '<p>다른 곳에서 읽은 아파트 거주 후기를 붙여넣으면 AI가 주차, 관리비, 교통 등 6개 항목으로 나누고, 주차와 관리비는 공공데이터와 비교해 후기가 데이터와 맞는지 보여 준다.</p>'+
-    '<p class="small">지금은 '+esc(area)+'만 볼 수 있다. 관리비는 '+esc(periodText(DATA.meta.feePeriod))+'이다.'+(MULTI?' 주차와 관리비는 같은 구 단지끼리 비교한다.':'')+'</p></section>';
+    '<p class="small">지금은 '+esc(area)+'만 볼 수 있다. 관리비는 '+esc(periodText(DATA.meta.feePeriod))+'이다.'+(MULTI?' 주차와 관리비는 같은 구 단지끼리 비교한다.':'')+'</p>'+
+    '<div class="aboutlink"><button type="button" class="text" data-open-about>이용·개인정보 안내</button> <span class="small">후기는 이 브라우저에만 저장하고, AI 분석 때는 가린 글만 보낸다.</span></div></section>';
   h+='<p class="guide">단지 목록이나 지도에서 단지를 고른다.</p>';
   if(!codes.length) return h;
   /* 11/30 구마다 시연 단지를 두고 구별로 묶어 보여 줌. 구를 골랐으면 그 구 단지를 먼저, 다른 구는 접어 둠 */
@@ -3407,6 +3503,7 @@ $('detail').addEventListener('click',function(e){
   if(t.id==='ocrAgain'){ if(ocr){ ocr.stage='pick'; ocr.note=''; } refreshOcr(); return; }
   if(t.id==='ocrClose'){ discardOcr(); refreshOcr(); return; }
   if(t.dataset.demoGo){ select(t.dataset.demoGo,false); return; }
+  if(t.id==='shareBtn'){ copyShare($('shareMsg'),'단지'); return; }   // 11/30 공유 링크
   if(t.dataset.seg){ ui[t.dataset.seg]=t.dataset.v; renderDetail(); return; }
   if(t.dataset.del){
     if(!confirm('이 후기를 보관함에서 지운다.')) return;
@@ -3436,7 +3533,7 @@ function onAmountChange(s){
 ['input','change'].forEach(function(ev){ $('detail').addEventListener(ev,function(e){ if(e.target.closest&&e.target.closest('section.form')&&e.target.id!=='ocrFile') keepDraft(); }); });
 /* 11/26 Ctrl+V: 클립보드에 그림만 있으면 캡처로 읽고, 글이면 붙여넣은 뒤 금액·계절을 찾아 빈 칸에 채움 */
 document.addEventListener('paste',function(e){
-  if(!ui.sel||!$('rvText')||$('setDlg').open||$('vaultDlg').open) return;
+  if(!ui.sel||!$('rvText')||$('setDlg').open||$('vaultDlg').open||$('aboutDlg').open) return;
   var f=imageFrom(e.clipboardData,false);
   if(f){ e.preventDefault(); startOcr(f); return; }
   if(e.target===$('rvText')) setTimeout(function(){ if($('rvText')) applyHints($('rvText').value); },0);
@@ -3640,6 +3737,8 @@ $('setSave').addEventListener('click',function(){
 });
 document.addEventListener('click',function(e){
   if(e.target.closest('[data-open-set]')) openSettings();
+  if(e.target.closest('[data-open-about]')) openAbout();   // 11/30 이용·개인정보 안내
+  if(e.target.closest('[data-banner-x]')) $('banner').hidden=true;
   var cl=e.target.closest('[data-close]'); if(cl) cl.closest('dialog').close();
 });
 $('setBtn').addEventListener('click',function(){openSettings()});
@@ -3649,20 +3748,28 @@ $('homeLink').addEventListener('click',function(e){
 });
 
 /* ================= 보관함 ================= */
-$('vaultBtn').addEventListener('click',renderVault);
+$('vaultBtn').addEventListener('click',function(){ impPlan=null; impNote=null; renderVault(); });
 function renderVault(){
   var R=loadReviews(), codes=Object.keys(R).filter(function(k){return R[k].length});
   var total=codes.reduce(function(s,k){return s+R[k].length},0), analyzed=0;
   codes.forEach(function(k){R[k].forEach(function(r){if(r.analysis) analyzed++})});
-  var h='<p class="small">후기는 이 브라우저(localStorage)에만 있다. 다른 PC로 옮기려면 내보내기를 쓴다.</p>';
+  var h='<p class="small">후기는 이 브라우저(localStorage)에만 있다. 다른 PC·브라우저로 옮기거나 브라우저 데이터를 지우기 전에는 백업 파일로 저장한다. <button type="button" class="text" data-open-about style="padding:0;font-size:12.5px">이용·개인정보 안내</button></p>';
   h+='<div class="vrow"><b>전체</b><span>'+codes.length+'개 단지 · 후기 '+total+'건 · AI 분석 '+analyzed+'건</span></div>';
   codes.forEach(function(k){ var c=BY[k]; h+='<div class="vrow"><button type="button" class="text" data-goto="'+esc(k)+'">'+esc(c?c.name:k)+'</button><span>'+R[k].length+'건</span></div>'; });
-  h+='<h3>내보내기</h3><p class="small">AI 분석까지 끝난 후기를 시연용 파일(demo.js)로 저장한다. 이 파일 내용을 index.html 안의 demo-js 부분(window.DEMO_REVIEWS)과 바꾸면 단지 화면의 "시연용 후기 불러오기"에 반영되고, 시연 중 호출이 실패하면 이 결과를 "미리 받아 둔 분석 결과"로 보여 준다.</p>';
+  /* 11/30 백업·불러오기 */
+  h+='<h3>백업</h3><p class="small">보관함의 모든 후기(평가, AI 분석 결과, 관리비 금액 포함)를 파일 하나(.json)로 저장하고, 다른 브라우저에서 불러와 합친다. 키는 넣지 않는다. 이미 있는 후기는 겹쳐 넣지 않는다.</p>';
+  h+='<div class="actions"><button type="button" id="bkSave"'+(total?'':' disabled')+'>백업 파일 저장</button><button type="button" class="ghost" id="bkLoad">백업 불러오기</button></div>';
+  h+=impHtml();
+  h+='<h3>시연용 내보내기</h3><p class="small">AI 분석까지 끝난 후기를 시연용 파일(demo.js)로 저장한다. 이 파일 내용을 index.html 안의 demo-js 부분(window.DEMO_REVIEWS)과 바꾸면 단지 화면의 "시연용 후기 불러오기"에 반영되고, 시연 중 호출이 실패하면 이 결과를 "미리 받아 둔 분석 결과"로 보여 준다.</p>';
   h+='<div class="actions"><button type="button" id="exDemo"'+(analyzed?'':' disabled')+'>demo.js 내보내기</button><button type="button" class="ghost" id="clearAll"'+(total?'':' disabled')+'>모든 후기 지우기</button></div>';
-  $('vaultBody').innerHTML=h; $('vaultDlg').showModal();
+  $('vaultBody').innerHTML=h; if(!$('vaultDlg').open) $('vaultDlg').showModal();
 }
 $('vaultBody').addEventListener('click',function(e){
   var g=e.target.closest('[data-goto]'); if(g){ $('vaultDlg').close(); select(g.dataset.goto,false); return; }
+  if(e.target.id==='bkSave'){ downloadBackup(); return; }
+  if(e.target.id==='bkLoad'){ var fi=$('impFile'); fi.value=''; fi.click(); return; }
+  if(e.target.id==='impGo'){ applyImport(); return; }
+  if(e.target.id==='impCancel'){ impPlan=null; impNote=null; renderVault(); return; }
   if(e.target.id==='exDemo'){
     var R=loadReviews(), out={};
     Object.keys(R).forEach(function(k){ R[k].forEach(function(r){ var a=r.analysis||r.demoAnalysis; if(!a) return;
@@ -3671,21 +3778,284 @@ $('vaultBody').addEventListener('click',function(e){
     var js='/* 단지팩트 시연용 후기: 보관함에서 내보냄 ('+new Date().toISOString()+'). 후기 작성자의 동의를 받은 글만 넣는다. */\nwindow.DEMO_REVIEWS = '+JSON.stringify(out,null,1)+';\n';
     var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([js],{type:'text/javascript'})); a.download='demo.js'; document.body.appendChild(a); a.click(); a.remove();
   }
-  if(e.target.id==='clearAll'){ if(!confirm('보관함의 모든 후기를 지운다. 되돌릴 수 없다.')) return; memReviews={}; saveReviews(); $('vaultDlg').close(); renderList(); renderDetail(); }
+  if(e.target.id==='clearAll'){ if(!confirm('보관함의 모든 후기를 지운다. 되돌릴 수 없다.'+(total0()?' 지우기 전에 백업 파일 저장을 권한다.':''))) return; memReviews={}; saveReviews(); $('vaultDlg').close(); renderList(); renderDetail(); }
+});
+function total0(){ var R=loadReviews(); return Object.keys(R).some(function(k){return R[k]&&R[k].length}); }
+
+/* ================= 11/30 보관함 백업·불러오기 =================
+   파일 형식: {app:'danjifact', kind:'reviews-backup', version:1, exportedAt, count, reviews:{단지코드:[후기…]}}
+   불러올 때는 파일 내용을 믿지 않고 후기마다 다시 확인한다.
+   - 이 데이터에 없는 단지 코드, 글이 없거나 20자 미만·1,200자 초과, 모양이 틀린 후기는 빼고 몇 건인지 알려 줌
+   - 글은 한 번 더 개인정보를 가리고, AI 근거 문장은 원문에 있어야 남김(분석할 때와 같은 규칙)
+   - 같은 후기(같은 id, 또는 같은 단지의 같은 글)는 겹쳐 넣지 않음. 이미 있는 후기에 AI 결과가 없고 파일에 있으면 결과만 채움
+   - 먼저 몇 건이 들어가는지 보여 주고, 확인을 눌러야 바뀜. 저장에 실패하면 아무것도 바꾸지 않음 */
+var BK={app:'danjifact',kind:'reviews-backup',ver:1,maxBytes:5*1024*1024,maxReviews:5000};
+var impPlan=null, impNote=null;
+function two(n){ return (n<10?'0':'')+n; }
+function backupData(){
+  var R=loadReviews(), out={}, n=0;
+  Object.keys(R).forEach(function(k){
+    if(!R[k]||!R[k].length) return;
+    out[k]=R[k].map(function(r){ var o=JSON.parse(JSON.stringify(r)); delete o.aiError; return o; });   // 분석 실패 문구는 그때의 상태라 빼고 저장
+    n+=R[k].length;
+  });
+  return {app:BK.app,kind:BK.kind,version:BK.ver,exportedAt:new Date().toISOString(),count:n,reviews:out};
+}
+function downloadBackup(){
+  var d=backupData(); if(!d.count) return;
+  var t=new Date(), name='danjifact-backup-'+t.getFullYear()+two(t.getMonth()+1)+two(t.getDate())+'-'+two(t.getHours())+two(t.getMinutes())+'.json';
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'})); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+  impPlan=null; impNote={ok:true,text:'후기 '+d.count+'건을 '+name+'(으)로 저장했다. 다운로드 폴더를 확인한다.'}; renderVault();
+}
+function str(v,max){ return typeof v==='string'?v.slice(0,max):''; }
+function okDate(v){ var t=typeof v==='string'?Date.parse(v):NaN; return isFinite(t)?new Date(t).toISOString():null; }
+var RATE_OK=['좋음','보통','나쁨','언급 없음'], RSRC_OK=['manual','ai','edited'];
+function cleanRating(x){
+  var v=x&&typeof x==='object'&&RATE_OK.indexOf(x.value)>=0?x.value:'언급 없음';
+  return {value:v,src:v==='언급 없음'?null:(RSRC_OK.indexOf(x.src)>=0?x.src:'manual')};
+}
+function cleanAnalysis(a,text){
+  if(!a||typeof a!=='object'||!a.items||typeof a.items!=='object') return null;
+  var items={}, base=squash(text);
+  ITEMS.forEach(function(it){
+    var x=a.items[it[0]];
+    if(!x||typeof x!=='object'||x.mentioned!==true){ items[it[0]]={mentioned:false,rating:null,evidence:''}; return; }
+    var ev=str(x.evidence,400).trim(), ok=ev&&base.indexOf(squash(ev))>=0;
+    items[it[0]]={mentioned:true,rating:RATINGS.indexOf(x.rating)>=0?x.rating:null,evidence:ok?ev:'',dropped:!!x.dropped||(!!ev&&!ok)};
+  });
+  var o={items:items,summary:str(a.summary,120),provider:str(a.provider,40)||'이전 분석',model:str(a.model,60),at:okDate(a.at)||''};
+  if(typeof a.ms==='number'&&a.ms>0&&a.ms<600000) o.ms=Math.round(a.ms);
+  return o;
+}
+function cleanAmount(am){
+  if(!am||typeof am!=='object') return null;
+  var season=AMT_SEASONS.some(function(s){return s[0]===am.season})?am.season:'';
+  return readAmount({text:str(am.text,20),range:am.range,season:season,m2:typeof am.m2==='number'||typeof am.m2==='string'?String(am.m2):''});
+}
+function cleanReview(raw,code){
+  if(!raw||typeof raw!=='object'||typeof raw.text!=='string') return null;
+  var t=raw.text.trim(); if(t.length<20||t.length>1200) return null;
+  var m=maskText(t);   // 파일을 손으로 고쳤을 수도 있어 한 번 더 가림
+  var r={id:typeof raw.id==='string'&&/^[\w-]{1,80}$/.test(raw.id)?raw.id:uid(),code:code,text:m.text,
+    masked:(typeof raw.masked==='number'&&raw.masked>=0&&raw.masked<1000?Math.round(raw.masked):0)+m.count,
+    source:str(raw.source,30)||'기타',sourceNote:str(raw.sourceNote,60),createdAt:okDate(raw.createdAt)||new Date().toISOString(),
+    ratings:{parking:cleanRating(raw.ratings&&raw.ratings.parking),fee:cleanRating(raw.ratings&&raw.ratings.fee)},
+    analysis:cleanAnalysis(raw.analysis,m.text),amount:cleanAmount(raw.amount)};
+  if(raw.demo===true) r.demo=true;
+  var da=cleanAnalysis(raw.demoAnalysis,m.text);
+  if(da){ r.demoAnalysis=da; r.fallback=raw.fallback===true&&!r.analysis; }
+  return r;
+}
+/* 파일 글 → 불러오기 계획(아직 보관함은 바꾸지 않음). 잘못된 파일이면 {error} */
+function planImport(textIn,fileName){
+  var obj;
+  try{ obj=JSON.parse(textIn); }
+  catch(e){
+    if(/window\.DEMO_REVIEWS/.test(textIn)) return {error:'demo.js는 시연용 파일이라 여기서 불러오지 않는다. 보관함의 백업 파일 저장으로 만든 .json 파일을 고른다.'};
+    return {error:'단지팩트 백업 파일이 아니다(JSON 형식이 아님). 보관함의 백업 파일 저장으로 만든 .json 파일을 고른다.'};
+  }
+  if(!obj||typeof obj!=='object'||obj.app!==BK.app||obj.kind!==BK.kind) return {error:'단지팩트 보관함 백업 파일이 아니다. 보관함의 백업 파일 저장으로 만든 .json 파일을 고른다.'};
+  if(typeof obj.version!=='number'||obj.version<1) return {error:'백업 파일의 판 번호가 없어 읽지 않는다. 파일이 바뀌었을 수 있다.'};
+  if(obj.version>BK.ver) return {error:'더 새 판의 단지팩트에서 만든 백업 파일이라 이 화면에서는 읽지 못한다. 새로고침해 최신 화면에서 다시 불러온다.'};
+  if(!obj.reviews||typeof obj.reviews!=='object'||Array.isArray(obj.reviews)) return {error:'백업 파일에 후기 목록이 없다. 파일이 잘렸거나 바뀌었을 수 있다.'};
+  var R=loadReviews(), p={file:fileName,exportedAt:okDate(obj.exportedAt),total:0,add:[],fill:[],dup:0,unknown:0,bad:0,codes:{}};
+  var seen={};   // 파일 안에서 겹친 것
+  var key=function(code,text){ return code+'\n'+String(text).replace(/\s+/g,' ').trim(); };
+  var codes=Object.keys(obj.reviews);
+  for(var i=0;i<codes.length;i++){
+    var code=codes[i], list=obj.reviews[code];
+    if(!Array.isArray(list)){ p.bad++; continue; }
+    p.total+=list.length;
+    if(p.total>BK.maxReviews) return {error:'후기가 '+BK.maxReviews.toLocaleString()+'건이 넘는 파일은 읽지 않는다.'};
+    if(!BY[code]){ p.unknown+=list.length; continue; }
+    var mine=R[code]||[];
+    list.forEach(function(raw){
+      var r=cleanReview(raw,code); if(!r){ p.bad++; return; }
+      var k=key(code,r.text);
+      if(seen['id:'+r.id]||seen[k]){ p.dup++; return; }
+      seen['id:'+r.id]=1; seen[k]=1;
+      var have=null;
+      for(var j=0;j<mine.length;j++){ if(mine[j].id===r.id||key(code,mine[j].text)===k){ have=mine[j]; break; } }
+      if(have){
+        if(!have.analysis&&r.analysis) p.fill.push({code:code,id:have.id,analysis:r.analysis});
+        else p.dup++;
+        return;
+      }
+      if(R[code]&&R[code].some(function(x){return x.id===r.id})) r.id=uid();
+      p.add.push(r); p.codes[code]=1;
+    });
+  }
+  if(!p.total) return {error:'백업 파일에 후기가 없다.'};
+  return p;
+}
+function impHtml(){
+  if(impNote) return '<div class="imp'+(impNote.ok?'':' err')+'" role="status">'+esc(impNote.text)+'</div>';
+  var p=impPlan; if(!p) return '';
+  var nc=Object.keys(p.codes).length, n=p.add.length+p.fill.length;
+  var h='<div class="imp" role="status"><b>'+esc(p.file)+'</b>'+(p.exportedAt?' <span class="small">('+esc(new Date(p.exportedAt).toLocaleString('ko-KR'))+' 저장)</span>':'')+
+    '<ul><li>파일의 후기 '+p.total+'건</li><li>새로 넣을 후기 '+p.add.length+'건'+(nc?' ('+nc+'개 단지)':'')+'</li>'+
+    (p.fill.length?'<li>이미 있는 후기에 AI 분석 결과 채움 '+p.fill.length+'건</li>':'')+
+    (p.dup?'<li>이미 있는 후기 '+p.dup+'건: 건너뜀</li>':'')+
+    (p.unknown?'<li>이 데이터에 없는 단지의 후기 '+p.unknown+'건: 건너뜀</li>':'')+
+    (p.bad?'<li>형식이 맞지 않는 후기 '+p.bad+'건: 건너뜀</li>':'')+'</ul>';
+  h+=n?'<div class="actions"><button type="button" id="impGo">'+(p.add.length?p.add.length+'건 불러오기':'분석 결과 채우기')+'</button><button type="button" class="ghost" id="impCancel">취소</button></div>'
+      :'<p class="small" style="margin:6px 0 0">넣을 새 후기가 없다. 보관함은 그대로다.</p><div class="actions"><button type="button" class="ghost" id="impCancel">닫기</button></div>';
+  return h+'</div>';
+}
+function applyImport(){
+  var p=impPlan; if(!p) return;
+  var before=JSON.stringify(loadReviews()), R=memReviews;
+  p.add.forEach(function(r){ (R[r.code]||(R[r.code]=[])).push(r); });
+  p.fill.forEach(function(f){ (R[f.code]||[]).forEach(function(x){ if(x.id===f.id){ x.analysis=f.analysis; x.fallback=false; x.aiError=null; } }); });
+  if(!lsSet(LS.reviews,JSON.stringify(R))){
+    memReviews=JSON.parse(before);   // 저장 실패: 되돌림
+    impPlan=null; impNote={ok:false,text:'브라우저 저장 공간이 모자라거나 저장이 막혀 있어 불러오지 못했다. 보관함은 그대로다.'}; renderVault(); return;
+  }
+  impPlan=null;
+  impNote={ok:true,text:'후기 '+p.add.length+'건을 불러왔다.'+(p.fill.length?' AI 분석 결과 '+p.fill.length+'건을 채웠다.':'')+(p.dup?' 이미 있던 '+p.dup+'건은 건너뛰었다.':'')};
+  renderList(); if(ui.sel) renderDetail(); renderVault();
+}
+$('impFile').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f) return;
+  impNote=null; impPlan=null;
+  if(f.size>BK.maxBytes){ impNote={ok:false,text:'파일이 5MB보다 크다. 단지팩트 백업 파일이 맞는지 확인한다.'}; renderVault(); return; }
+  var rd=new FileReader();
+  rd.onload=function(){ var p=planImport(String(rd.result||''),f.name); if(p.error) impNote={ok:false,text:p.error}; else impPlan=p; renderVault(); };
+  rd.onerror=function(){ impNote={ok:false,text:'파일을 읽지 못했다.'}; renderVault(); };
+  rd.readAsText(f,'utf-8');
 });
 
+/* ================= 11/30 이용·개인정보 안내 ================= */
+function openAbout(){
+  $('aboutPeriod').textContent=periodText(DATA.meta.feePeriod).replace(' 자료 기준','')+' 자료';
+  if(!$('aboutDlg').open) $('aboutDlg').showModal();   // 키 설정·보관함 위에 겹쳐 열고, 닫으면 그 화면으로 돌아감
+}
+
+/* ================= 11/30 공유 링크 =================
+   주소 ?d=단지코드&gu=구&hh=이상~이하&pk=기준:이상~이하&fee=기준:이상~이하&sort=정렬
+   - 단지를 고르거나 구를 바꾸거나 처음 화면으로 가면 주소를 바꾸고 방문 기록에 남김(뒤로 가기로 돌아감)
+   - 조건 칸 입력은 주소만 바꿈(글자마다 뒤로 가기가 쌓이지 않게)
+   - 주소로 열면 그 구·조건·단지를 보여 줌. 없는 단지 코드·구·잘못된 조건은 빼고 위에 알림
+   - 후기 글은 주소에 넣지 않음(이 브라우저에만 있음) */
+var urlLock=false, urlT=null, urlPush=false;
+function numStr(v){ return String(+(+v).toFixed(4)); }
+function rangeStr(r){ return r[0]==null&&r[1]==null?'':(r[0]!=null?numStr(r[0]):'')+'~'+(r[1]!=null?numStr(r[1]):''); }
+function stateQuery(){
+  var f=ui.f, p=[];
+  if(ui.sel) p.push('d='+encodeURIComponent(ui.sel));
+  if(MULTI&&ui.gu) p.push('gu='+encodeURIComponent(ui.gu));
+  var hh=rangeStr(f.hh), pk=rangeStr(f.pk), fee=rangeStr(f.fee);
+  if(hh) p.push('hh='+hh);
+  if(pk) p.push('pk='+f.pkKind+':'+pk);
+  if(fee) p.push('fee='+f.feeKind+':'+fee);
+  if(f.sort&&f.sort!=='name') p.push('sort='+f.sort);
+  return p.length?'?'+p.join('&'):'';
+}
+function writeUrl(push){
+  var q=stateQuery(); if(q===location.search) return;
+  try{ history[push?'pushState':'replaceState'](null,'',location.pathname+q+location.hash); }catch(e){}   // 파일로 연 경우 등 막히면 주소만 그대로
+}
+/* 한 번의 동작에서 여러 번 불려도(select 안의 setGu 등) 주소는 한 번만 바꿈 */
+function syncUrl(push){
+  if(urlLock) return;
+  urlPush=urlPush||push;
+  if(urlT) return;
+  urlT=setTimeout(function(){ urlT=null; var p=urlPush; urlPush=false; writeUrl(p); },0);
+}
+function shareUrl(){
+  var base=/^https?:$/.test(location.protocol)?location.origin+location.pathname:SERVER_HOME+'/';   // 파일로 열었으면 배포 주소로
+  return base+stateQuery();
+}
+function copyShare(el,what){
+  if(urlT){ clearTimeout(urlT); urlT=null; var p=urlPush; urlPush=false; writeUrl(p); }
+  var url=shareUrl();
+  var done=function(){ el.textContent=(what==='단지'?'이 단지':'지금 구·조건')+' 링크를 복사했다. 후기는 링크에 들어가지 않는다.'; };
+  var manual=function(){
+    el.innerHTML='복사가 막혀 있다. 아래 주소를 길게 눌러 복사한다.<input type="text" readonly value="'+esc(url)+'">';
+    var i=el.querySelector('input'); i.focus(); i.select();
+  };
+  var legacy=function(){
+    var ta=document.createElement('textarea'); ta.value=url; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); var ok=false; try{ ok=document.execCommand('copy'); }catch(e){} ta.remove();
+    if(ok) done(); else manual();
+  };
+  if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(url).then(done,legacy); else legacy();
+}
+var F_KINDS={pk:['per','total'],fee:['m2','u59','u84']}, F_SORTS=['name','hh','pk','fee'];
+function parseRange(s){
+  var m=String(s).match(/^\s*([\d.,]*)\s*~\s*([\d.,]*)\s*$/); if(!m) return null;
+  var lo=parseNum(m[1]), hi=parseNum(m[2]);
+  if(isNaN(lo)||isNaN(hi)||(lo==null&&hi==null)||(lo!=null&&hi!=null&&lo>hi)) return null;
+  return [lo,hi];
+}
+function readUrl(){
+  var sp; try{ sp=new URLSearchParams(location.search); }catch(e){ sp=null; }
+  var st={d:'',gu:'',hh:null,pk:null,pkKind:'per',fee:null,feeKind:'m2',sort:'name',bad:[]};
+  if(!sp) return st;
+  st.d=(sp.get('d')||'').trim(); st.gu=(sp.get('gu')||'').trim();
+  if(sp.has('hh')){ st.hh=parseRange(sp.get('hh')); if(!st.hh) st.bad.push('세대수'); }
+  [['pk','주차'],['fee','관리비']].forEach(function(x){
+    if(!sp.has(x[0])) return;
+    var v=sp.get(x[0]), i=v.indexOf(':'), kind=i>=0?v.slice(0,i):F_KINDS[x[0]][0], r=parseRange(i>=0?v.slice(i+1):v);
+    if(F_KINDS[x[0]].indexOf(kind)<0||!r){ st.bad.push(x[1]); return; }
+    st[x[0]]=r; st[x[0]+'Kind']=kind;
+  });
+  if(sp.has('sort')){ var so=sp.get('sort'); if(F_SORTS.indexOf(so)>=0) st.sort=so; else st.bad.push('정렬'); }
+  return st;
+}
+function hasUrlState(){ return /[?&](d|gu|hh|pk|fee|sort)=/.test(location.search); }
+function applyUrl(opt){
+  opt=opt||{};
+  var st=readUrl(), msg=[];
+  urlLock=true;
+  try{
+    // 조건 칸
+    var put=function(a,b,r){ $(a).value=r&&r[0]!=null?numStr(r[0]):''; $(b).value=r&&r[1]!=null?numStr(r[1]):''; };
+    $('f_pk_kind').value=st.pkKind; $('f_fee_kind').value=st.feeKind; $('f_sort').value=st.sort;
+    put('f_hh_min','f_hh_max',st.hh); put('f_pk_min','f_pk_max',st.pk); put('f_fee_min','f_fee_max',st.fee);
+    readFilter();
+    if(filterOn()||st.sort!=='name') $('filt').open=true;
+    // 구
+    var g=st.gu;
+    if(!MULTI) g=GU;
+    else if(g&&GU_COUNT[g]==null){ msg.push('링크의 구('+g+')를 찾지 못해 전체 구로 보여 준다.'); g=''; }
+    if(g!==ui.gu) setGu(g);
+    else { renderFilterHints(); renderList(); showPins(false); }
+    // 단지
+    if(st.d&&BY[st.d]) select(st.d,false,{noScroll:!!opt.pop});
+    else {
+      if(st.d) msg.push('링크의 단지(코드 '+st.d+')를 찾지 못했다. 주소 일부가 잘렸거나 단지 목록에서 빠졌을 수 있다.');
+      clearSel();
+    }
+    if(st.bad.length) msg.push('링크의 '+st.bad.join('·')+' 조건은 형식이 맞지 않아 뺐다.');
+  } finally { urlLock=false; }
+  if(urlT){ clearTimeout(urlT); urlT=null; urlPush=false; }
+  writeUrl(false);   // 잘못된 부분을 뺐거나 단지의 구가 링크의 구와 다르면 실제 화면대로 주소를 고쳐 둠
+  if(msg.length) flash(msg.join(' '),true);
+  else if(opt.pop){ var b=$('banner'); if(b.dataset.closable) b.hidden=true; }
+}
+window.addEventListener('popstate',function(){ applyUrl({pop:true}); });
+
 var flashT;
-function flash(t){ var b=$('banner'); b.hidden=false; b.textContent=t; clearTimeout(flashT); }
+function flash(t,closable){
+  var b=$('banner'); b.hidden=false; clearTimeout(flashT);
+  if(closable){ b.innerHTML='<span>'+esc(t)+'</span><button type="button" class="text" data-banner-x>닫기</button>'; b.dataset.closable='1'; }
+  else { b.textContent=t; delete b.dataset.closable; }
+}
 
 /* ================= 시작 ================= */
 renderGuSelect(); readFilter(); renderFilterHints();
 $('region').textContent=IS_SAMPLE?'예시구 · 단지 '+CX.length+'곳':regionText();
 if(IS_SAMPLE){ var b=$('banner'); b.hidden=false; b.textContent='data.js가 없어 예시 데이터로 보여 준다(실제 단지 아님). collect.html로 data.js를 만들어 이 파일 옆에 둔다.'; }
-renderList(); renderDetail(); initMap();
+renderList(); renderDetail();
+if(hasUrlState()) applyUrl({});   // 11/30 공유 링크로 열었으면 그 단지·구·조건으로
+initMap();
 window.DanjiFact={goHome:goHome,maskText:maskText,validateReview:validateReview,dataRating:dataRating,verdict:verdict,checkAnalysis:checkAnalysis,ui:ui,select:select,
   parseWon:parseWon,amountCheck:amountCheck,feeUnitFor:feeUnitFor,readAmount:readAmount,BY:BY,setGu:setGu,GUS:GUS,
   findAmountHints:findAmountHints,cleanOcrText:cleanOcrText,structureOcr:structureOcr,isTimeLine:isTimeLine,buildPrompt:buildPrompt,ocrState:function(){return ocr},
-  mergeOcrRaws:mergeOcrRaws,passFilter:passFilter,parseNum:parseNum,fFee:fFee,fPK:fPK,resetFilter:resetFilter};
+  mergeOcrRaws:mergeOcrRaws,passFilter:passFilter,parseNum:parseNum,fFee:fFee,fPK:fPK,resetFilter:resetFilter,
+  backupData:backupData,planImport:planImport,applyImport:function(p){ impPlan=p; applyImport(); },stateQuery:stateQuery,readUrl:readUrl,shareUrl:shareUrl,loadReviews:loadReviews};
 })();
 </script>
 </body>
