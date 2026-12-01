@@ -57,16 +57,26 @@ function maskText(t){
 }
 function buildPrompt(text){
   return '너는 아파트 거주 후기를 항목별로 나누는 도구다. 아래 후기에 적힌 내용만 근거로 판단하고 추측하지 않는다.\n'+
-  '항목 키: parking(주차), fee(관리비), transit(교통), noise(소음), maintenance(관리 상태), convenience(생활 편의)\n'+
-  '각 항목마다\n- mentioned: 후기에 그 항목 이야기가 있으면 true, 없으면 false\n- rating: mentioned가 true면 "좋음", "보통", "나쁨" 중 하나, false면 null\n'+
-  '- evidence: mentioned가 true면 근거 문장을 후기에서 글자 그대로 복사(고치거나 줄이지 않음), false면 ""\n'+
-  'summary: 후기 전체를 60자 이내 한 문장으로 요약\n'+
+  '항목 키와 뜻:\n'+
+  '- parking(주차): 주차 자리 수, 자리 부족, 이중주차, 주차장 구조와 출입, 주차 요금\n'+
+  '- fee(관리비): 관리비, 난방비 등 달마다 내는 비용의 수준\n'+
+  '- transit(교통): 지금 이용할 수 있는 지하철과 버스, 역까지 거리, 출퇴근 편의\n'+
+  '- noise(소음): 층간소음, 도로·철도·공사 소음, 방음\n'+
+  '- maintenance(관리 상태): 관리사무소 응대, 경비와 보안, 청소, 시설 수리와 유지, 조경 관리 상태\n'+
+  '- convenience(생활 편의): 단지 주변 상가·마트·병원·학교·학원, 단지 안 커뮤니티·편의시설(피트니스, 독서실 등)\n'+
+  '- nature(자연·환경): 공원·하천·산책로·녹지, 전망과 경관, 공기, 주변 분위기\n'+
+  '항목 구분 규칙: 한 구절은 가장 알맞은 한 항목에만 쓴다. 한 문장이 여러 항목을 말하면 항목마다 해당 구절만 따로 복사한다. 산책로와 공원은 생활 편의가 아니라 자연·환경이다. 커뮤니티 시설이 있다는 이야기는 관리 상태가 아니라 생활 편의이고, 그 시설을 관리하는 모습을 말할 때만 관리 상태다.\n'+
+  '시점 구분 규칙: rating과 evidence에는 지금 살면서 겪는 일이나 이미 확인되는 사실만 쓴다. 개통·입주·재건축·개발 예정, 호재, 기대, 전망, 소문처럼 아직 일어나지 않은 일은 평가에 쓰지 않고 future에 따로 복사한다. 한 항목에 현재 이야기는 없고 기대만 있으면 mentioned는 false로 하고 future만 채운다.\n'+
+  '각 항목마다\n- mentioned: 후기에 그 항목에 대한 현재 경험이나 사실이 있으면 true, 없으면 false\n- rating: mentioned가 true면 "좋음", "보통", "나쁨" 중 하나, false면 null\n'+
+  '- evidence: mentioned가 true면 근거를 후기에서 글자 그대로 복사(고치거나 바꿔 쓰지 않음). 문장 전체나 그 일부 구절을 복사한다. false면 ""\n'+
+  '- future: 아직 일어나지 않은 일(호재, 예정, 기대)을 말한 구절을 후기에서 글자 그대로 복사, 없으면 ""\n'+
+  'summary: 후기 전체를 60자 이내 한 문장으로 요약한다. 호재와 기대를 이미 된 일처럼 쓰지 않는다.\n'+
   (/^\[답글\]/m.test(text)?'이 후기는 한 게시글([글])과 그 답글([답글])을 모은 것이다. 질문, 맞장구, 감탄은 평가 근거로 쓰지 않는다. 글이든 답글이든 거주 경험이나 사실을 말한 문장만 근거로 쓰고, 그런 문장이 없는 항목은 mentioned를 false로 한다. 평가가 서로 다르면 경험을 구체적으로 말한 쪽을 따른다.\n':'')+
-  'JSON만 출력한다. 형식: {"items":{"parking":{"mentioned":true,"rating":"나쁨","evidence":"..."},"fee":{...},"transit":{...},"noise":{...},"maintenance":{...},"convenience":{...}},"summary":"..."}\n'+
+  'JSON만 출력한다. 형식: {"items":{"parking":{"mentioned":true,"rating":"나쁨","evidence":"...","future":""},"fee":{...},"transit":{...},"noise":{...},"maintenance":{...},"convenience":{...},"nature":{...}},"summary":"..."}\n'+
   '후기:\n"""\n'+text+'\n"""';
 }
 function geminiConfig(model){
-  var g={temperature:0,responseMimeType:'application/json',maxOutputTokens:2048};
+  var g={temperature:0,responseMimeType:'application/json',maxOutputTokens:3072};
   if(/^gemini-3/.test(model)&&!/flash-lite/.test(model)) g.thinkingConfig={thinkingLevel:'low'};
   return g;
 }

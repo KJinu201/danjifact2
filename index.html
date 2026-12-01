@@ -137,6 +137,8 @@ table.units th{font-weight:500;color:var(--mute)}
 .review .meta .tag{border:1px solid var(--ink);color:var(--ink);padding:0 6px}
 .review .body{white-space:pre-wrap;margin:8px 0}
 .review mark{background:none;color:inherit;border-bottom:2px solid var(--ink);font-weight:500}
+.review mark.fut{border-bottom:2px dotted var(--mute);font-weight:400}   /* 12/01 기대·호재 구절: 평가에 안 쓴 부분 */
+.ai .futline{margin-top:3px;color:var(--mute)}
 .review .rrow{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;border-top:1px solid var(--line);padding-top:8px}
 .review .rrow select{width:auto;padding:3px 6px;font-size:13px}
 .review .src{font-size:11.5px;color:var(--mute)}
@@ -2405,7 +2407,7 @@ function regionText(){
   if(!ui.gu) return sido+GUS.length+'개 구 · 단지 '+CX.length+'곳';
   return sido+ui.gu+' · 단지 '+(GU_COUNT[ui.gu]||0)+'곳';
 }
-var ITEMS=[['parking','주차'],['fee','관리비'],['transit','교통'],['noise','소음'],['maintenance','관리 상태'],['convenience','생활 편의']];
+var ITEMS=[['parking','주차'],['fee','관리비'],['transit','교통'],['noise','소음'],['maintenance','관리 상태'],['convenience','생활 편의'],['nature','자연·환경',true]];   // 12/01 자연·환경 추가. 세 번째 값 true: 이전 분석 결과에는 없는 새 항목
 var RATINGS=['좋음','보통','나쁨'];
 
 function periodText(p){
@@ -3401,10 +3403,13 @@ function imageFrom(dt,allowText){
 function shownAnalysis(r){ return r.analysis||(r.fallback&&r.demoAnalysis)||null; }
 function highlight(text,a){
   var ranges=[];
-  if(a) ITEMS.forEach(function(it){ var x=a.items[it[0]]; if(x&&x.evidence){ var i=text.indexOf(x.evidence); if(i>=0) ranges.push([i,i+x.evidence.length]); } });
+  if(a) ITEMS.forEach(function(it){ var x=a.items[it[0]];
+    if(x&&x.evidence){ var i=text.indexOf(x.evidence); if(i>=0) ranges.push([i,i+x.evidence.length,'']); }
+    if(x&&x.future){ var k=text.indexOf(x.future); if(k>=0) ranges.push([k,k+x.future.length,' class="fut"']); }   // 12/01 기대·호재 구절은 점선
+  });
   ranges.sort(function(p,q){return p[0]-q[0]});
   var out='',pos=0;
-  ranges.forEach(function(r){ if(r[0]<pos) return; out+=esc(text.slice(pos,r[0]))+'<mark>'+esc(text.slice(r[0],r[1]))+'</mark>'; pos=r[1]; });
+  ranges.forEach(function(r){ if(r[0]<pos) return; out+=esc(text.slice(pos,r[0]))+'<mark'+r[2]+'>'+esc(text.slice(r[0],r[1]))+'</mark>'; pos=r[1]; });
   return out+esc(text.slice(pos));
 }
 function rateSelect(r,kind){
@@ -3443,12 +3448,13 @@ function aiBlock(r){
     var lab=r.analysis?'<span class="small">'+esc(r.analysis.provider+' · '+r.analysis.model+' · '+new Date(r.analysis.at).toLocaleString('ko-KR')+(r.analysis.ms?' · '+(r.analysis.ms/1000).toFixed(1)+'초':''))+'</span>':'<div class="label">미리 받아 둔 분석 결과 ('+esc(r.demoAnalysis.at?new Date(r.demoAnalysis.at).toLocaleDateString('ko-KR'):'날짜 없음')+') · 지금 호출한 결과 아님</div>';
     body=lab+(a.summary?'<div><b>한 줄 요약</b> '+esc(a.summary)+'</div>':'')+
       '<table><thead><tr><th>항목</th><th>언급</th><th>평가</th><th>근거 문장</th></tr></thead><tbody>'+ITEMS.map(function(it){
-        var x=a.items[it[0]]||{};
-        return '<tr><td>'+esc(it[1])+'</td><td>'+(x.mentioned?'언급함':'<span class="small">언급 없음</span>')+'</td><td>'+esc(x.rating||'')+'</td><td>'+(x.evidence?esc(x.evidence):(x.dropped?'<span class="small">원문에 없어 버림</span>':''))+'</td></tr>';
+        var x=a.items[it[0]]||{}, oldRun=!a.items[it[0]]&&it[2];   // oldRun: 12/01 이전에 한 분석이라 이 항목은 분석하지 않았음
+        var fut=x.future?'<div class="futline"><span class="small">기대·호재(평가에 안 씀)</span> '+esc(x.future)+'</div>':'';
+        return '<tr><td>'+esc(it[1])+'</td><td>'+(oldRun?'<span class="small">이전 분석에는 없음</span>':x.mentioned?'언급함':(x.future?'<span class="small">기대만 언급</span>':'<span class="small">언급 없음</span>'))+'</td><td>'+esc(x.rating||'')+'</td><td>'+(x.evidence?esc(x.evidence):(x.dropped?'<span class="small">원문에 없어 버림</span>':''))+fut+'</td></tr>';
       }).join('')+'</tbody></table>'+
       '<p class="small" style="margin:4px 0 0">인공지능(AI)이 후기 글만 보고 만든 결과다. 틀릴 수 있으니 근거 문장을 직접 확인한다.</p>';   // 11/30 AI 기본법 투명성: 결과가 AI 생성물임을 표시
   }
-  else if(busy){   // 11/30 분석 중: 6개 항목 자리를 먼저 보여 줌
+  else if(busy){   // 11/30 분석 중: 항목 자리를 먼저 보여 줌
     body='<table class="pend" aria-hidden="true"><thead><tr><th>항목</th><th>언급</th><th>평가</th><th>근거 문장</th></tr></thead><tbody>'+ITEMS.map(function(it){
       return '<tr><td>'+esc(it[1])+'</td><td><span class="sk" style="width:3em"></span></td><td><span class="sk" style="width:2.5em"></span></td><td><span class="sk"></span></td></tr>';
     }).join('')+'</tbody></table>';
@@ -3590,12 +3596,22 @@ function aiConf(){
 var PROV_NAME={server:'단지팩트 기본 AI(Gemini)',gemini:'Gemini',claude:'Claude'};
 function buildPrompt(text){
   return '너는 아파트 거주 후기를 항목별로 나누는 도구다. 아래 후기에 적힌 내용만 근거로 판단하고 추측하지 않는다.\n'+
-  '항목 키: parking(주차), fee(관리비), transit(교통), noise(소음), maintenance(관리 상태), convenience(생활 편의)\n'+
-  '각 항목마다\n- mentioned: 후기에 그 항목 이야기가 있으면 true, 없으면 false\n- rating: mentioned가 true면 "좋음", "보통", "나쁨" 중 하나, false면 null\n'+
-  '- evidence: mentioned가 true면 근거 문장을 후기에서 글자 그대로 복사(고치거나 줄이지 않음), false면 ""\n'+
-  'summary: 후기 전체를 60자 이내 한 문장으로 요약\n'+
+  '항목 키와 뜻:\n'+
+  '- parking(주차): 주차 자리 수, 자리 부족, 이중주차, 주차장 구조와 출입, 주차 요금\n'+
+  '- fee(관리비): 관리비, 난방비 등 달마다 내는 비용의 수준\n'+
+  '- transit(교통): 지금 이용할 수 있는 지하철과 버스, 역까지 거리, 출퇴근 편의\n'+
+  '- noise(소음): 층간소음, 도로·철도·공사 소음, 방음\n'+
+  '- maintenance(관리 상태): 관리사무소 응대, 경비와 보안, 청소, 시설 수리와 유지, 조경 관리 상태\n'+
+  '- convenience(생활 편의): 단지 주변 상가·마트·병원·학교·학원, 단지 안 커뮤니티·편의시설(피트니스, 독서실 등)\n'+
+  '- nature(자연·환경): 공원·하천·산책로·녹지, 전망과 경관, 공기, 주변 분위기\n'+
+  '항목 구분 규칙: 한 구절은 가장 알맞은 한 항목에만 쓴다. 한 문장이 여러 항목을 말하면 항목마다 해당 구절만 따로 복사한다. 산책로와 공원은 생활 편의가 아니라 자연·환경이다. 커뮤니티 시설이 있다는 이야기는 관리 상태가 아니라 생활 편의이고, 그 시설을 관리하는 모습을 말할 때만 관리 상태다.\n'+
+  '시점 구분 규칙: rating과 evidence에는 지금 살면서 겪는 일이나 이미 확인되는 사실만 쓴다. 개통·입주·재건축·개발 예정, 호재, 기대, 전망, 소문처럼 아직 일어나지 않은 일은 평가에 쓰지 않고 future에 따로 복사한다. 한 항목에 현재 이야기는 없고 기대만 있으면 mentioned는 false로 하고 future만 채운다.\n'+
+  '각 항목마다\n- mentioned: 후기에 그 항목에 대한 현재 경험이나 사실이 있으면 true, 없으면 false\n- rating: mentioned가 true면 "좋음", "보통", "나쁨" 중 하나, false면 null\n'+
+  '- evidence: mentioned가 true면 근거를 후기에서 글자 그대로 복사(고치거나 바꿔 쓰지 않음). 문장 전체나 그 일부 구절을 복사한다. false면 ""\n'+
+  '- future: 아직 일어나지 않은 일(호재, 예정, 기대)을 말한 구절을 후기에서 글자 그대로 복사, 없으면 ""\n'+
+  'summary: 후기 전체를 60자 이내 한 문장으로 요약한다. 호재와 기대를 이미 된 일처럼 쓰지 않는다.\n'+
   (/^\[답글\]/m.test(text)?'이 후기는 한 게시글([글])과 그 답글([답글])을 모은 것이다. 질문, 맞장구, 감탄은 평가 근거로 쓰지 않는다. 글이든 답글이든 거주 경험이나 사실을 말한 문장만 근거로 쓰고, 그런 문장이 없는 항목은 mentioned를 false로 한다. 평가가 서로 다르면 경험을 구체적으로 말한 쪽을 따른다.\n':'')+
-  'JSON만 출력한다. 형식: {"items":{"parking":{"mentioned":true,"rating":"나쁨","evidence":"..."},"fee":{...},"transit":{...},"noise":{...},"maintenance":{...},"convenience":{...}},"summary":"..."}\n'+
+  'JSON만 출력한다. 형식: {"items":{"parking":{"mentioned":true,"rating":"나쁨","evidence":"...","future":""},"fee":{...},"transit":{...},"noise":{...},"maintenance":{...},"convenience":{...},"nature":{...}},"summary":"..."}\n'+
   '후기:\n"""\n'+text+'\n"""';
 }
 function httpErr(status,body){
@@ -3637,7 +3653,7 @@ function callAI(conf,text){
   } else {
     req=fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:sig,
       headers:{'Content-Type':'application/json','x-api-key':conf.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:conf.model,max_tokens:1200,temperature:0,messages:[{role:'user',content:prompt}]})});
+      body:JSON.stringify({model:conf.model,max_tokens:2048,temperature:0,messages:[{role:'user',content:prompt}]})});
   }
   var timeoutErr=function(){ var e=new Error('AI 서비스가 '+(AI_TIMEOUT/1000)+'초 안에 응답하지 않았다(서비스가 바쁘거나 네트워크가 느림).'); e.status=-2; return e; };
   return req.catch(function(err){ if(timer) clearTimeout(timer); if(err&&err.name==='AbortError') throw timeoutErr(); var e=new Error(conf.prov==='server'?'단지팩트 기본 AI 서버에 연결하지 못했다. 인터넷 연결을 확인하거나 키 설정에 본인 키를 넣는다.':'네트워크 또는 CORS 차단으로 연결하지 못했다. 인터넷 연결을 확인한다.'); e.status=0; throw e; })
@@ -3653,16 +3669,38 @@ function callAI(conf,text){
   });
 }
 function squash(s){ return String(s).replace(/[\s"'“”‘’]/g,''); }
+/* 12/01 시점 구분: 호재·예정·기대(future)는 평가에 쓰지 않는다.
+   AI가 근거(evidence)에 기대 구절을 섞어 보냈을 때, 그 구절이 근거의 맨 앞이나 맨 끝이면 떼어 낸다(가운데면 그대로 둠).
+   떼고 남은 글이 4자 미만이면 현재 이야기가 없는 것으로 본다 */
+function trimEdge(s){ return s.replace(/^[\s,，、·.]+|[\s,，、·.]+$/g,''); }
+function splitFuture(ev,fu){
+  if(!ev||!fu) return ev;
+  var e=ev.trim(), f=fu.trim(), rest;
+  if(squash(e)===squash(f)) return '';
+  if(e.slice(0,f.length)===f) rest=trimEdge(e.slice(f.length));
+  else if(e.slice(e.length-f.length)===f) rest=trimEdge(e.slice(0,e.length-f.length));
+  else return ev;
+  return rest.length<4?'':rest;
+}
 function checkAnalysis(obj,text){
   if(!obj||typeof obj!=='object'||!obj.items||typeof obj.items!=='object') throw new Error('AI 응답 형식 오류: items 없음');
   var items={}, base=squash(text);
   ITEMS.forEach(function(it){
     var x=obj.items[it[0]];
     if(!x||typeof x.mentioned!=='boolean') throw new Error('AI 응답 형식 오류: '+it[1]+' 항목');
-    if(!x.mentioned){ items[it[0]]={mentioned:false,rating:null,evidence:''}; return; }
+    var fu=typeof x.future==='string'?x.future.trim():'', future=fu&&base.indexOf(squash(fu))>=0?fu:'';   // 기대·호재 구절도 원문에 있어야 남김
+    if(!x.mentioned){ items[it[0]]={mentioned:false,rating:null,evidence:'',future:future}; return; }
     if(RATINGS.indexOf(x.rating)<0) throw new Error('AI 응답 형식 오류: '+it[1]+' 평가 값');
-    var ev=String(x.evidence||'').trim(), ok=ev&&base.indexOf(squash(ev))>=0;
-    items[it[0]]={mentioned:true,rating:x.rating,evidence:ok?ev:'',dropped:!!ev&&!ok};
+    var ev=String(x.evidence||'').trim();
+    if(future&&ev){
+      var cut=splitFuture(ev,future);
+      if(cut!==ev){
+        ev=cut;
+        if(!ev){ items[it[0]]={mentioned:false,rating:null,evidence:'',future:future}; return; }   // 근거가 전부 기대였음 → 평가하지 않음
+      }
+    }
+    var ok=ev&&base.indexOf(squash(ev))>=0;
+    items[it[0]]={mentioned:true,rating:x.rating,evidence:ok?ev:'',dropped:!!ev&&!ok,future:future};
   });
   return {items:items,summary:typeof obj.summary==='string'?obj.summary.slice(0,120):''};
 }
@@ -3847,9 +3885,11 @@ function cleanAnalysis(a,text){
   var items={}, base=squash(text);
   ITEMS.forEach(function(it){
     var x=a.items[it[0]];
-    if(!x||typeof x!=='object'||x.mentioned!==true){ items[it[0]]={mentioned:false,rating:null,evidence:''}; return; }
+    if(x===undefined&&it[2]) return;   // 12/01 이전 분석에는 없던 새 항목은 만들지 않음(화면에 '이전 분석에는 없음'으로 보임)
+    var fu=x&&typeof x==='object'?str(x.future,400).trim():'', future=fu&&base.indexOf(squash(fu))>=0?fu:'';
+    if(!x||typeof x!=='object'||x.mentioned!==true){ items[it[0]]={mentioned:false,rating:null,evidence:'',future:future}; return; }
     var ev=str(x.evidence,400).trim(), ok=ev&&base.indexOf(squash(ev))>=0;
-    items[it[0]]={mentioned:true,rating:RATINGS.indexOf(x.rating)>=0?x.rating:null,evidence:ok?ev:'',dropped:!!x.dropped||(!!ev&&!ok)};
+    items[it[0]]={mentioned:true,rating:RATINGS.indexOf(x.rating)>=0?x.rating:null,evidence:ok?ev:'',dropped:!!x.dropped||(!!ev&&!ok),future:future};
   });
   var o={items:items,summary:str(a.summary,120),provider:str(a.provider,40)||'이전 분석',model:str(a.model,60),at:okDate(a.at)||''};
   if(typeof a.ms==='number'&&a.ms>0&&a.ms<600000) o.ms=Math.round(a.ms);
