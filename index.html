@@ -137,6 +137,12 @@ table.units th{font-weight:500;color:var(--mute)}
 .review .meta .tag{border:1px solid var(--ink);color:var(--ink);padding:0 6px}
 .review .body{white-space:pre-wrap;margin:8px 0}
 .review mark{background:none;color:inherit;border-bottom:2px solid var(--ink);font-weight:500}
+.review mark.exag{border-bottom:2px solid var(--ink);text-decoration:underline wavy var(--ink);text-underline-offset:3px;border-bottom:0;font-weight:500}
+.exag{display:inline-block;border:1px solid var(--ink);padding:0 5px;font-size:11.5px;font-weight:500;line-height:1.5;margin-left:4px;color:var(--ink);background:var(--paper)}
+.review mark.exag{display:inline;border:0;padding:0;margin:0;font-size:inherit;background:none}
+.exagnote{margin:6px 0 0}
+.exagnote .exag{margin:0 4px 0 0}
+.oddwarn{border:2px solid var(--ink);padding:8px 10px;font-size:13.5px;font-weight:500;margin-top:8px;background:var(--soft)}
 .review mark.fut{border-bottom:2px dotted var(--mute);font-weight:400}   /* 12/01 기대·호재 구절: 평가에 안 쓴 부분 */
 .ai .futline{margin-top:3px;color:var(--mute)}
 .ai .replyline{margin-top:3px}
@@ -3017,7 +3023,7 @@ function renderForm(c){
     '<div class="ocrbar"><button type="button" class="ghost" id="ocrBtn">'+ICON.img+'캡처로 넣기</button><span class="small">후기 캡처를 고르거나(여러 장, 10장까지) 아래 칸에 Ctrl+V로 붙여넣는다. 그림은 이 브라우저 안에서만 읽고 저장하지 않는다.</span>'+
     '<input type="file" id="ocrFile" accept="image/*" multiple hidden></div>'+ocrPanel(c)+
     '<textarea id="rvText" maxlength="1200" placeholder="다른 곳에서 읽은 이 단지 후기를 붙여넣는다">'+esc(d.text||'')+'</textarea>'+
-    '<div class="small" id="rvLen">0 / 1,000자</div><div class="preview" id="rvPrev" hidden></div>'+
+    '<div class="small" id="rvLen">0 / 1,000자</div><div class="oddwarn" id="rvOdd" role="status" hidden></div><div class="preview" id="rvPrev" hidden></div>'+
     '<div class="two"><div><label for="rvSrc">출처</label><select id="rvSrc">'+RV_SOURCES.map(function(s){return '<option'+(s===d.src?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div>'+
     '<div><label for="rvSrcNote">출처 메모 (선택)</label><input type="text" id="rvSrcNote" maxlength="60" placeholder="예: 앱 이름, 글 작성 연도" value="'+esc(d.srcNote||'')+'"></div></div>'+
     '<div class="two"><div><label>이 후기의 주차 평가</label>'+rateRadios('rvPark',d.park)+'</div><div><label>이 후기의 관리비 평가</label>'+rateRadios('rvFee',d.fee)+'</div></div>'+
@@ -3452,6 +3458,24 @@ function imageFrom(dt,allowText){
 
 /* ================= 후기 카드 ================= */
 function shownAnalysis(r){ return r.analysis||(r.fallback&&r.demoAnalysis)||null; }
+/* 12/02 과장 인정: 작성자가 'MSG 살짝 치면', '조금 과장하면'처럼 스스로 부풀렸다고 밝힌 줄([글]·[답글] 한 줄 단위)을 찾는다.
+   AI에 맡기지 않고 글에서 바로 찾으므로, 예전에 저장한 후기에도 그대로 보이고 출력 형식도 바뀌지 않는다.
+   그 줄에서 나온 근거·답글 구절에는 '과장 인정' 표시를 붙인다(평가 값은 바꾸지 않음) */
+var EXAG=/(MSG|엠에스지|조미료)\s*(를|을)?\s*(좀|조금|살짝|약간)?\s*(치면|쳐서|쳤|넣으면|넣어서|뿌리면|보태면)|(조금|좀|살짝|약간)\s*과장(하면|해서|하자면|보태면|섞으면|섞어서)|과장\s*(좀|조금|살짝|약간)?\s*(보태면|섞으면|섞어서|하자면)|부풀려\s*(말하면|서)|부풀리(면|자면)|뻥\s*(좀|조금|살짝|약간)?\s*(치면|쳐서|보태면)/;
+function exagBlocks(text){
+  var out=[], pos=0;
+  String(text||'').split('\n').forEach(function(line){
+    var m=line.match(EXAG); if(m) out.push({s:pos,e:pos+line.length,at:pos+m.index,phrase:m[0]});
+    pos+=line.length+1;
+  });
+  return out;
+}
+function inExag(text,blocks,frag){
+  if(!frag||!blocks.length) return null;
+  var i=text.indexOf(frag); if(i<0) return null;
+  for(var k=0;k<blocks.length;k++) if(i>=blocks[k].s&&i<blocks[k].e) return blocks[k];
+  return null;
+}
 function highlight(text,a){
   var ranges=[];
   if(a) ITEMS.forEach(function(it){ var x=a.items[it[0]];
@@ -3459,6 +3483,7 @@ function highlight(text,a){
     if(x&&x.reply){ var q=text.indexOf(x.reply); if(q>=0) ranges.push([q,q+x.reply.length,'']); }   // 12/01 답글에서 가져온 근거
     if(x&&x.future){ var k=text.indexOf(x.future); if(k>=0) ranges.push([k,k+x.future.length,' class="fut"']); }   // 12/01 기대·호재 구절은 점선
   });
+  exagBlocks(text).forEach(function(b){ ranges.push([b.at,b.at+b.phrase.length,' class="exag"']); });   // 12/02 과장 인정 구절
   ranges.sort(function(p,q){return p[0]-q[0]});
   var out='',pos=0;
   ranges.forEach(function(r){ if(r[0]<pos) return; out+=esc(text.slice(pos,r[0]))+'<mark'+r[2]+'>'+esc(text.slice(r[0],r[1]))+'</mark>'; pos=r[1]; });
@@ -3498,13 +3523,15 @@ function aiBlock(r){
   var a=shownAnalysis(r), body='';
   if(a){
     var lab=r.analysis?'<span class="small">'+esc(r.analysis.provider+' · '+r.analysis.model+' · '+new Date(r.analysis.at).toLocaleString('ko-KR')+(r.analysis.ms?' · '+(r.analysis.ms/1000).toFixed(1)+'초':''))+'</span>':'<div class="label">미리 받아 둔 분석 결과 ('+esc(r.demoAnalysis.at?new Date(r.demoAnalysis.at).toLocaleDateString('ko-KR'):'날짜 없음')+') · 지금 호출한 결과 아님</div>';
+    var xb=exagBlocks(r.text);
     body=lab+(a.summary?'<div><b>이 후기 요약</b> '+esc(a.summary)+' <span class="small">(작성자 의견, 후기 1건)</span></div>':'')+
       '<table><thead><tr><th>항목</th><th>언급</th><th>평가</th><th>근거 문장</th></tr></thead><tbody>'+ITEMS.map(function(it){
-        var x=a.items[it[0]]||{}, oldRun=!a.items[it[0]]&&it[2];   // oldRun: 12/01 이전에 한 분석이라 이 항목은 분석하지 않았음
-        var rep=x.reply?'<div class="replyline"><span class="small">답글</span> '+esc(x.reply)+'</div>':'';
+        var x=a.items[it[0]]||{}, exE=inExag(r.text,xb,x.evidence), exR=inExag(r.text,xb,x.reply), oldRun=!a.items[it[0]]&&it[2];   // oldRun: 12/01 이전에 한 분석이라 이 항목은 분석하지 않았음
+        var rep=x.reply?'<div class="replyline"><span class="small">답글</span> '+esc(x.reply)+(exR?' <span class="exag">과장 인정</span>':'')+'</div>':'';
         var fut=x.future?'<div class="futline"><span class="small">기대·호재(평가에 안 씀)</span> '+esc(x.future)+'</div>':'';
-        return '<tr><td>'+esc(it[1])+'</td><td>'+(oldRun?'<span class="small">이전 분석에는 없음</span>':x.mentioned?'언급함':(x.future?'<span class="small">기대만 언급</span>':'<span class="small">언급 없음</span>'))+'</td><td>'+esc(x.rating||'')+'</td><td>'+(x.evidence?esc(x.evidence):(x.dropped?'<span class="small">원문에 없어 버림</span>':''))+rep+fut+'</td></tr>';
+        return '<tr><td>'+esc(it[1])+'</td><td>'+(oldRun?'<span class="small">이전 분석에는 없음</span>':x.mentioned?'언급함':(x.future?'<span class="small">기대만 언급</span>':'<span class="small">언급 없음</span>'))+'</td><td>'+esc(x.rating||'')+'</td><td>'+(x.evidence?esc(x.evidence)+(exE?' <span class="exag">과장 인정</span>':''):(x.dropped?'<span class="small">원문에 없어 버림</span>':''))+rep+fut+'</td></tr>';
       }).join('')+'</tbody></table>'+
+      (xb.length?'<p class="small exagnote"><span class="exag">과장 인정</span> '+xb.map(function(b){ return (/^\[답글\]/.test(r.text.slice(b.s,b.e))?'답글':'글')+' 작성자가 스스로 과장을 밝혔다("'+esc(b.phrase)+'")'; }).join(', ')+'. 그 글의 시간·거리·금액 같은 수치는 그대로 믿지 않는다.</p>':'')+
       '<p class="small" style="margin:4px 0 0">인공지능(AI)이 후기 글만 보고 만든 결과다. 틀릴 수 있으니 근거 문장을 직접 확인한다.</p>';   // 11/30 AI 기본법 투명성: 결과가 AI 생성물임을 표시
   }
   else if(busy){   // 11/30 분석 중: 항목 자리를 먼저 보여 줌
@@ -3516,6 +3543,7 @@ function aiBlock(r){
 }
 
 /* ================= 이벤트 ================= */
+var oddAck={};   // 12/02 단지별: 의심 글자를 알린 뒤 같은 글로 다시 누르면 저장
 function bindDetail(c){
   var ta=$('rvText');
   ta.addEventListener('input',function(){
@@ -3523,6 +3551,9 @@ function bindDetail(c){
     var t=ta.value; $('rvLen').textContent=t.trim().length.toLocaleString()+' / 1,000자';
     var m=maskText(t); var pv=$('rvPrev');
     pv.hidden=!m.count; pv.textContent=m.count?'저장될 글 (개인정보 '+m.count+'곳 가림)\n'+m.text:'';
+    // 12/02 그림과 다를 수 있는 글자를 붙여넣기 칸 바로 아래에 계속 보여 줌(전에는 캡처 읽기 안내 문장 끝에만 있어 지나치기 쉬웠음)
+    var od=ocrOddTokens(t), ob=$('rvOdd');
+    ob.hidden=!od.length; ob.textContent=od.length?'그림과 다를 수 있는 글자: '+od.slice(0,5).join(', ')+' — 캡처와 비교해 고친다. 기호가 낀 낱말은 글자 읽기가 영문·숫자를 잘못 읽은 경우가 많다(예: MSG→\\456).':'';
   });
   if(ta.value) ta.dispatchEvent(new Event('input'));   // 11/26 다시 그린 화면에 남겨 둔 글의 글자 수·가림 미리보기
   bindOcr();
@@ -3540,6 +3571,14 @@ function bindDetail(c){
     if(err){ msg.className='msg err'; msg.textContent=err; return; }
     var am=readAmount({text:$('rvAmt_text').value,range:$('rvAmt_range').value,season:$('rvAmt_season').value,m2:$('rvAmt_m2').value});
     var aerr=amountError(am); if(aerr){ msg.className='msg err'; msg.textContent='관리비 금액: '+aerr; return; }
+    // 12/02 의심 글자가 남아 있으면 한 번 멈춤. 같은 글로 다시 누르면 그대로 저장(일부러 쓴 기호일 수 있음)
+    var od=ocrOddTokens(ta.value);
+    if(od.length&&oddAck[c.code]!==ta.value){
+      oddAck[c.code]=ta.value; msg.className='msg err';
+      msg.textContent='그림과 다를 수 있는 글자가 남아 있다: '+od.slice(0,5).join(', ')+'. 고친 뒤 저장한다. 그대로 저장하려면 \'저장하고 AI 분석\'을 한 번 더 누른다.';
+      var ob=$('rvOdd'); if(ob&&ob.scrollIntoView) ob.scrollIntoView({block:'center'}); return;
+    }
+    delete oddAck[c.code];
     // 11/26 그림 전체에서 읽은 글을 한 글자도 고치지 않고 저장하면 닉네임·아이디 줄이 남았을 수 있어 한 번 묻는다
     // (후기 부분을 골라 읽었거나 글을 고친 경우에는 묻지 않음. 닉네임은 모양이 정해져 있지 않아 자동으로 가리지 못함)
     if(ocrWhole[c.code]&&ta.value===ocrLast[c.code]&&
@@ -4180,7 +4219,7 @@ if(hasUrlState()) applyUrl({});   // 11/30 공유 링크로 열었으면 그 단
 initMap();
 window.DanjiFact={goHome:goHome,maskText:maskText,validateReview:validateReview,dataRating:dataRating,verdict:verdict,checkAnalysis:checkAnalysis,ui:ui,select:select,
   parseWon:parseWon,amountCheck:amountCheck,feeUnitFor:feeUnitFor,readAmount:readAmount,BY:BY,setGu:setGu,GUS:GUS,
-  findAmountHints:findAmountHints,cleanOcrText:cleanOcrText,structureOcr:structureOcr,fixOcrTypos:fixOcrTypos,reactLine:reactLine,cutNick:cutNick,ocrOddTokens:ocrOddTokens,isTimeLine:isTimeLine,buildPrompt:buildPrompt,ocrState:function(){return ocr},
+  findAmountHints:findAmountHints,cleanOcrText:cleanOcrText,structureOcr:structureOcr,fixOcrTypos:fixOcrTypos,exagBlocks:exagBlocks,reactLine:reactLine,cutNick:cutNick,ocrOddTokens:ocrOddTokens,isTimeLine:isTimeLine,buildPrompt:buildPrompt,ocrState:function(){return ocr},
   mergeOcrRaws:mergeOcrRaws,passFilter:passFilter,parseNum:parseNum,fFee:fFee,fPK:fPK,resetFilter:resetFilter,
   backupData:backupData,planImport:planImport,applyImport:function(p){ impPlan=p; applyImport(); },stateQuery:stateQuery,readUrl:readUrl,shareUrl:shareUrl,loadReviews:loadReviews};
 })();
