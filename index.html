@@ -139,6 +139,7 @@ table.units th{font-weight:500;color:var(--mute)}
 .review mark{background:none;color:inherit;border-bottom:2px solid var(--ink);font-weight:500}
 .review mark.fut{border-bottom:2px dotted var(--mute);font-weight:400}   /* 12/01 기대·호재 구절: 평가에 안 쓴 부분 */
 .ai .futline{margin-top:3px;color:var(--mute)}
+.ai .replyline{margin-top:3px}
 .review .rrow{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;border-top:1px solid var(--line);padding-top:8px}
 .review .rrow select{width:auto;padding:3px 6px;font-size:13px}
 .review .src{font-size:11.5px;color:var(--mute)}
@@ -3145,6 +3146,34 @@ function isTimeLine(l){
   return (l.slice(m[0].length).replace(OCR_META_WORDS,'').match(/[가-힣]/g)||[]).length<=3;   // 남은 한글 3자 이하(아이콘을 잘못 읽은 글자)
 }
 var OCR_ACT=/[답담]\s*[글늘클]\s*[달단]\s*기|댓글\s*(남기기|달기|쓰기)|좋아요\s*\d+|^좋아요$|답글\s*\d+|^(신고|공유|더보기)$/;
+/* 12/01 프로필 줄: 아이콘 글자·닉네임·아이디·배지가 한 줄로 읽혀 낱말이 4~6개가 되는 경우('오 제이슨 1085729 이에').
+   시간·답글달기 줄 바로 뒤(또는 맨 위)에서, 24자 이하이고 문장 끝 표시가 없고, 영문·숫자만 7자 이상인 낱말(아이디를 잘못 읽은 것)이 있을 때만 본다.
+   쉼표 있는 금액(1,200,000)이나 '원'이 붙은 숫자는 이 낱말에 걸리지 않는다. 뺀 줄은 '뺀 줄 보기'에서 볼 수 있다 */
+function idLine(l){
+  var w=l.split(/\s+/).filter(function(x){return /[0-9A-Za-z가-힣]/.test(x)}), s=l.replace(/\s/g,'');
+  return w.length>=3&&w.length<=6&&s.length<=24&&!/[.!?…~]$/.test(l)&&!/(요|다|니다|죠|음|함|임)$/.test(l)&&w.some(function(x){return /^[0-9A-Za-z]{7,}$/.test(x)});
+}
+/* 12/01 글자 읽기에서 자주 틀리는 글자(실제 캡처에서 확인한 것만): 영문 'GTX-C'를 '61》×-0'처럼 읽고, '지하철'을 '지하설', '만족'을 '만속'으로, '살수록'·'정도'에 빈칸을 넣어 읽음.
+   고친 곳은 읽은 뒤 안내 문구에 알려 준다. 목록에 없는 오류는 고치지 못하므로, 그림과 다른 기호가 낀 낱말은 따로 알려 준다(ocrOddTokens) */
+var OCR_FIX=[
+  [/6\s*1\s*[》>)]\s*[×xX]\s*[-–]\s*[0OoC]/g,'GTX-C'],
+  [/지하설/g,'지하철'],
+  [/만속/g,'만족'],
+  [/살수\s+록/g,'살수록'],
+  [/(\d)\s*분\s*정\s+도(?=\s|$)/g,'$1분 정도']
+];
+function fixOcrTypos(t){
+  var fixed=[];
+  OCR_FIX.forEach(function(r){
+    var one=new RegExp(r[0].source);
+    t=String(t).replace(r[0],function(m){ var to=m.replace(one,r[1]); fixed.push(m.replace(/\s+/g,' ')+'→'+to); return to; });
+  });
+  return {text:t,fixed:fixed};
+}
+function ocrOddTokens(t){
+  var out=[]; (String(t).match(/\S*[》《×÷■□●▶◀◆◇▲△▽※]\S*/g)||[]).forEach(function(x){ if(out.indexOf(x)<0) out.push(x); });
+  return out;
+}
 function structureOcr(raw){
   var lines=String(raw||'').replace(/\r/g,'').split('\n').map(function(l){return l.trim()});
   var blocks=[], cur=[], header=true, dropped=[];   // 맨 위 줄도 닉네임 줄인지 봄(11/26 후기 카드 캡처: 맨 위가 '닉네임 아이디' 줄이고 그 위에 시간 줄이 없음)
@@ -3166,7 +3195,7 @@ function structureOcr(raw){
     if(!/[0-9A-Za-z가-힣]/.test(l)){ dropped.push(l); return; }          // 아이콘만 읽힌 줄
     if(len(l)<=30&&isTimeLine(l)){ dropped.push(l); flush(true); header=true; return; }
     if(len(l)<=25&&OCR_ACT.test(l)){ dropped.push(l); flush(); header=true; return; }
-    if(header&&nick(l)){ dropped.push(l); return; }                // 시간·답글달기 줄 바로 뒤의 닉네임·아이디·배지 줄
+    if(header&&(nick(l)||idLine(l))){ dropped.push(l); return; }                // 시간·답글달기 줄 바로 뒤의 닉네임·아이디·배지 줄
     header=false; cur.push(l);
   });
   flush();
@@ -3364,7 +3393,7 @@ function runOcr(){
   }).then(function(){
     if(!ocr||ocr.token!==token) return;            // 그 사이 그림을 닫았거나 다른 그림을 올림
     var mg=mergeOcrRaws(job.imgs.map(function(im){return im.raw}));
-    var st=structureOcr(mg.raw), text=st.text;
+    var st=structureOcr(mg.raw), fx=fixOcrTypos(st.text), text=fx.text, odd=ocrOddTokens(text);
     job.dropped=st.dropped;
     if(text.replace(/\s/g,'').length<10){
       job.stage='error'; job.msg='글자를 거의 찾지 못했다. 후기 부분을 고르거나 글자가 크게 보이게 다시 캡처한다.'; refreshOcr(); return;
@@ -3375,6 +3404,8 @@ function runOcr(){
       (mg.overlap?' 앞 그림과 겹쳐 찍힌 줄 '+mg.overlap+'개는 한 번만 넣었다.':'')+
       (st.replies?' 글 1개와 답글 '+st.replies+'개로 나눴다.':'')+
       (st.dropped.length?' 시간·닉네임·답글달기 같은 줄 '+st.dropped.length+'개는 뺐다.':'')+
+      (fx.fixed.length?' 자주 틀리는 글자 '+fx.fixed.length+'곳을 고쳤다('+fx.fixed.slice(0,3).join(', ')+').':'')+
+      (odd.length?' 그림과 다를 수 있는 글자: '+odd.slice(0,3).join(', ')+'.':'')+
       ' 남은 닉네임·아이디가 없는지, 숫자와 ㎡ 표기가 그림과 같은지 확인한다(㎡는 숫자로 잘못 읽기 쉬움). 그림은 저장하지 않는다.'+
       (text.length>1000?' 1,000자가 넘는다(지금 '+text.length.toLocaleString()+'자). 그림마다 후기 부분만 골라 다시 읽거나, 그림을 빼고 나눠 저장한다.':'');
     refreshOcr();
@@ -3405,6 +3436,7 @@ function highlight(text,a){
   var ranges=[];
   if(a) ITEMS.forEach(function(it){ var x=a.items[it[0]];
     if(x&&x.evidence){ var i=text.indexOf(x.evidence); if(i>=0) ranges.push([i,i+x.evidence.length,'']); }
+    if(x&&x.reply){ var q=text.indexOf(x.reply); if(q>=0) ranges.push([q,q+x.reply.length,'']); }   // 12/01 답글에서 가져온 근거
     if(x&&x.future){ var k=text.indexOf(x.future); if(k>=0) ranges.push([k,k+x.future.length,' class="fut"']); }   // 12/01 기대·호재 구절은 점선
   });
   ranges.sort(function(p,q){return p[0]-q[0]});
@@ -3449,8 +3481,9 @@ function aiBlock(r){
     body=lab+(a.summary?'<div><b>한 줄 요약</b> '+esc(a.summary)+'</div>':'')+
       '<table><thead><tr><th>항목</th><th>언급</th><th>평가</th><th>근거 문장</th></tr></thead><tbody>'+ITEMS.map(function(it){
         var x=a.items[it[0]]||{}, oldRun=!a.items[it[0]]&&it[2];   // oldRun: 12/01 이전에 한 분석이라 이 항목은 분석하지 않았음
+        var rep=x.reply?'<div class="replyline"><span class="small">답글</span> '+esc(x.reply)+'</div>':'';
         var fut=x.future?'<div class="futline"><span class="small">기대·호재(평가에 안 씀)</span> '+esc(x.future)+'</div>':'';
-        return '<tr><td>'+esc(it[1])+'</td><td>'+(oldRun?'<span class="small">이전 분석에는 없음</span>':x.mentioned?'언급함':(x.future?'<span class="small">기대만 언급</span>':'<span class="small">언급 없음</span>'))+'</td><td>'+esc(x.rating||'')+'</td><td>'+(x.evidence?esc(x.evidence):(x.dropped?'<span class="small">원문에 없어 버림</span>':''))+fut+'</td></tr>';
+        return '<tr><td>'+esc(it[1])+'</td><td>'+(oldRun?'<span class="small">이전 분석에는 없음</span>':x.mentioned?'언급함':(x.future?'<span class="small">기대만 언급</span>':'<span class="small">언급 없음</span>'))+'</td><td>'+esc(x.rating||'')+'</td><td>'+(x.evidence?esc(x.evidence):(x.dropped?'<span class="small">원문에 없어 버림</span>':''))+rep+fut+'</td></tr>';
       }).join('')+'</tbody></table>'+
       '<p class="small" style="margin:4px 0 0">인공지능(AI)이 후기 글만 보고 만든 결과다. 틀릴 수 있으니 근거 문장을 직접 확인한다.</p>';   // 11/30 AI 기본법 투명성: 결과가 AI 생성물임을 표시
   }
@@ -3607,11 +3640,12 @@ function buildPrompt(text){
   '항목 구분 규칙: 한 구절은 가장 알맞은 한 항목에만 쓴다. 한 문장이 여러 항목을 말하면 항목마다 해당 구절만 따로 복사한다. 산책로와 공원은 생활 편의가 아니라 자연·환경이다. 커뮤니티 시설이 있다는 이야기는 관리 상태가 아니라 생활 편의이고, 그 시설을 관리하는 모습을 말할 때만 관리 상태다.\n'+
   '시점 구분 규칙: rating과 evidence에는 지금 살면서 겪는 일이나 이미 확인되는 사실만 쓴다. 개통·입주·재건축·개발 예정, 호재, 기대, 전망, 소문처럼 아직 일어나지 않은 일은 평가에 쓰지 않고 future에 따로 복사한다. 한 항목에 현재 이야기는 없고 기대만 있으면 mentioned는 false로 하고 future만 채운다.\n'+
   '각 항목마다\n- mentioned: 후기에 그 항목에 대한 현재 경험이나 사실이 있으면 true, 없으면 false\n- rating: mentioned가 true면 "좋음", "보통", "나쁨" 중 하나, false면 null\n'+
-  '- evidence: mentioned가 true면 근거를 후기에서 글자 그대로 복사(고치거나 바꿔 쓰지 않음). 문장 전체나 그 일부 구절을 복사한다. false면 ""\n'+
+  '- evidence: mentioned가 true면 근거를 후기에서 글자 그대로 복사(고치거나 바꿔 쓰지 않음). 문장 전체나 그 일부 구절을 복사한다. 없으면 ""\n'+
   '- future: 아직 일어나지 않은 일(호재, 예정, 기대)을 말한 구절을 후기에서 글자 그대로 복사, 없으면 ""\n'+
+  '- reply: 후기에 [답글]이 있을 때만 쓴다. 답글에서 이 항목에 대한 거주 경험이나 구체 수치(시간, 거리, 금액, 횟수)를 말한 구절을 글자 그대로 복사, 없으면 ""\n'+
   'summary: 후기 전체를 60자 이내 한 문장으로 요약한다. 호재와 기대를 이미 된 일처럼 쓰지 않는다.\n'+
-  (/^\[답글\]/m.test(text)?'이 후기는 한 게시글([글])과 그 답글([답글])을 모은 것이다. 질문, 맞장구, 감탄은 평가 근거로 쓰지 않는다. 글이든 답글이든 거주 경험이나 사실을 말한 문장만 근거로 쓰고, 그런 문장이 없는 항목은 mentioned를 false로 한다. 평가가 서로 다르면 경험을 구체적으로 말한 쪽을 따른다.\n':'')+
-  'JSON만 출력한다. 형식: {"items":{"parking":{"mentioned":true,"rating":"나쁨","evidence":"...","future":""},"fee":{...},"transit":{...},"noise":{...},"maintenance":{...},"convenience":{...},"nature":{...}},"summary":"..."}\n'+
+  (/^\[답글\]/m.test(text)?'이 후기는 한 게시글([글])과 그 답글([답글])을 모은 것이다. 질문, 맞장구, 감탄은 평가 근거로 쓰지 않는다. 거주 경험이나 사실을 말한 문장만 쓴다. 글의 구절은 evidence에, 답글의 구절은 reply에 따로 복사하고 같은 구절을 둘 다에 쓰지 않는다. 글과 답글 어느 쪽에든 현재 경험이 있으면 mentioned는 true, 둘 다 없으면 false다. rating은 글과 답글을 함께 보고 정하며, 서로 다르면 경험을 구체적으로 말한 쪽을 따른다. 답글에 시간·거리·금액 같은 구체 수치가 있으면 반드시 reply에 넣는다.\n':'')+
+  'JSON만 출력한다. 형식: {"items":{"parking":{"mentioned":true,"rating":"나쁨","evidence":"...","future":"","reply":""},"fee":{...},"transit":{...},"noise":{...},"maintenance":{...},"convenience":{...},"nature":{...}},"summary":"..."}\n'+
   '후기:\n"""\n'+text+'\n"""';
 }
 function httpErr(status,body){
@@ -3682,6 +3716,11 @@ function splitFuture(ev,fu){
   else return ev;
   return rest.length<4?'':rest;
 }
+/* 12/01 답글 구절(reply): 답글에서 이 항목을 말한 구절. 원문에 있고, [답글] 표시 뒤에 있어야 남긴다 */
+function replyPart(v,base){
+  var s=typeof v==='string'?v.trim():'', at=base.indexOf('[답글]');
+  return s&&at>=0&&base.indexOf(squash(s),at+4)>=0?s:'';
+}
 function checkAnalysis(obj,text){
   if(!obj||typeof obj!=='object'||!obj.items||typeof obj.items!=='object') throw new Error('AI 응답 형식 오류: items 없음');
   var items={}, base=squash(text);
@@ -3700,7 +3739,7 @@ function checkAnalysis(obj,text){
       }
     }
     var ok=ev&&base.indexOf(squash(ev))>=0;
-    items[it[0]]={mentioned:true,rating:x.rating,evidence:ok?ev:'',dropped:!!ev&&!ok,future:future};
+    items[it[0]]={mentioned:true,rating:x.rating,evidence:ok?ev:'',dropped:!!ev&&!ok,future:future,reply:replyPart(x.reply,base)};
   });
   return {items:items,summary:typeof obj.summary==='string'?obj.summary.slice(0,120):''};
 }
@@ -3889,7 +3928,7 @@ function cleanAnalysis(a,text){
     var fu=x&&typeof x==='object'?str(x.future,400).trim():'', future=fu&&base.indexOf(squash(fu))>=0?fu:'';
     if(!x||typeof x!=='object'||x.mentioned!==true){ items[it[0]]={mentioned:false,rating:null,evidence:'',future:future}; return; }
     var ev=str(x.evidence,400).trim(), ok=ev&&base.indexOf(squash(ev))>=0;
-    items[it[0]]={mentioned:true,rating:RATINGS.indexOf(x.rating)>=0?x.rating:null,evidence:ok?ev:'',dropped:!!x.dropped||(!!ev&&!ok),future:future};
+    items[it[0]]={mentioned:true,rating:RATINGS.indexOf(x.rating)>=0?x.rating:null,evidence:ok?ev:'',dropped:!!x.dropped||(!!ev&&!ok),future:future,reply:replyPart(x.reply,base)};
   });
   var o={items:items,summary:str(a.summary,120),provider:str(a.provider,40)||'이전 분석',model:str(a.model,60),at:okDate(a.at)||''};
   if(typeof a.ms==='number'&&a.ms>0&&a.ms<600000) o.ms=Math.round(a.ms);
@@ -4120,7 +4159,7 @@ if(hasUrlState()) applyUrl({});   // 11/30 공유 링크로 열었으면 그 단
 initMap();
 window.DanjiFact={goHome:goHome,maskText:maskText,validateReview:validateReview,dataRating:dataRating,verdict:verdict,checkAnalysis:checkAnalysis,ui:ui,select:select,
   parseWon:parseWon,amountCheck:amountCheck,feeUnitFor:feeUnitFor,readAmount:readAmount,BY:BY,setGu:setGu,GUS:GUS,
-  findAmountHints:findAmountHints,cleanOcrText:cleanOcrText,structureOcr:structureOcr,isTimeLine:isTimeLine,buildPrompt:buildPrompt,ocrState:function(){return ocr},
+  findAmountHints:findAmountHints,cleanOcrText:cleanOcrText,structureOcr:structureOcr,fixOcrTypos:fixOcrTypos,ocrOddTokens:ocrOddTokens,isTimeLine:isTimeLine,buildPrompt:buildPrompt,ocrState:function(){return ocr},
   mergeOcrRaws:mergeOcrRaws,passFilter:passFilter,parseNum:parseNum,fFee:fFee,fPK:fPK,resetFilter:resetFilter,
   backupData:backupData,planImport:planImport,applyImport:function(p){ impPlan=p; applyImport(); },stateQuery:stateQuery,readUrl:readUrl,shareUrl:shareUrl,loadReviews:loadReviews};
 })();
