@@ -3172,8 +3172,26 @@ function fixOcrTypos(t){
   return {text:t,fixed:fixed};
 }
 function ocrOddTokens(t){
-  var out=[]; (String(t).match(/\S*[》《×÷■□●▶◀◆◇▲△▽※]\S*/g)||[]).forEach(function(x){ if(out.indexOf(x)<0) out.push(x); });
+  var out=[]; (String(t).match(/\S*[》《×÷■□●▶◀◆◇▲△▽※\\<>]\S*/g)||[]).forEach(function(x){ if(out.indexOf(x)<0) out.push(x); });
   return out;
+}
+/* 12/02 회색 글자 앱(다른 단지 캡처): 시간·좋아요 수·아이디가 연한 회색이라 거의 읽히지 않고
+   하트 아이콘+'좋아요'만 '<7좋아요'처럼 남는다. 답글 머리 줄도 잘린 닉네임('대은연....')만 남는다.
+   그래서 시간 줄을 못 찾아 글과 답글이 한 덩어리가 되고 닉네임이 본문에 섞였다.
+   reactLine: 12자 이하, 좋아요가 있고, 아이콘·숫자 흔적(<>♡ 숫자)이 있고, 그 밖의 한글이 없음, 문장 끝 표시 없음 → 반응 줄(경계)
+   cutNick: 첫 낱말이 '닉네임…'처럼 말줄임표로 끝나고 나머지는 아이디·시간·기호뿐 → 답글 머리 줄.
+            본문 한 줄이 우연히 '그런데....'일 수 있어, 경계 바로 뒤이거나 아이디 모양 낱말이 함께 있을 때만 본다 */
+function reactLine(l){
+  return l.replace(/\s/g,'').length<=12&&/좋아요|좋아해요/.test(l)&&/[<>♡♥❤0-9]/.test(l)&&!/[.!?…~]$/.test(l)&&
+    (l.replace(OCR_META_WORDS,'').match(/[가-힣]/g)||[]).length===0;
+}
+function cutNick(l,afterBoundary){
+  if(l.replace(/\s/g,'').length>30) return false;
+  var w=l.replace(/(\d+\s*\S{1,3}\s*전|방금|어제)/g,' ').split(/\s+/).filter(Boolean);
+  if(!w.length||w.length>4||!/^[가-힣A-Za-z0-9_]{1,8}(\.{2,}|…+)$/.test(w[0])) return false;
+  var rest=w.slice(1);
+  if(!rest.every(function(x){ return /^[0-9A-Za-z]{4,}$/.test(x)||/^[:·•⋮|]+$/.test(x); })) return false;
+  return afterBoundary||rest.some(function(x){ return /^[0-9A-Za-z]{5,}$/.test(x)&&/[0-9]/.test(x); });
 }
 function structureOcr(raw){
   var lines=String(raw||'').replace(/\r/g,'').split('\n').map(function(l){return l.trim()});
@@ -3183,7 +3201,7 @@ function structureOcr(raw){
   // (처음에는 '16글자 이하'로 봤으나 휴대폰 캡처의 짧은 본문 줄 '겨울에 관리비가 30만 원 정도'까지 빼서 바꿈)
   var nick=function(l){ var w=l.split(/\s+/).filter(function(x){return /[0-9A-Za-z가-힣]/.test(x)});   // 아이콘 부스러기(' ? 등)는 낱말로 안 셈
     // 낱말 중 하나라도 숫자·영문이 섞인 4글자 이상이면 아이디로 봄(11/26: 아이디가 닉네임 앞에 오거나 오른쪽 아이콘이 낱말로 읽힌 경우)
-    return w.length<=3&&!/[.!?…~]$/.test(l)&&(len(l)<=4||w.some(function(x){return /[0-9A-Za-z]/.test(x)&&len(x)>=4})); };
+    return w.length<=3&&!/[.!?…~]$/.test(l)&&(len(l)<=4||w.some(function(x){return (x.match(/[0-9A-Za-z]/g)||[]).length>=4})); };   // 12/02 영문·숫자가 4자 이상인 낱말만 아이디로 봄(전에는 1자만 섞여도 4글자 이상이면 아이디로 봐서 답글의 '아이파크몰1분 개봉역1분' 같은 줄을 지웠음)
   function flush(atTime){
     var ls=cur.filter(Boolean);
     if(atTime) while(ls.length&&nick(ls[ls.length-1])){ dropped.push(ls.pop()); cur=ls.slice(); }   // 시간 줄 바로 위의 닉네임 줄
@@ -3195,6 +3213,7 @@ function structureOcr(raw){
     if(!l){ if(cur.length) cur.push(''); return; }
     if(!/[0-9A-Za-z가-힣]/.test(l)){ dropped.push(l); return; }          // 아이콘만 읽힌 줄
     if(len(l)<=30&&isTimeLine(l)){ dropped.push(l); flush(true); header=true; return; }
+    if(reactLine(l)||cutNick(l,header)){ dropped.push(l); flush(true); header=true; return; }   // 12/02 회색 글자 앱의 반응 줄·답글 머리 줄
     if(len(l)<=25&&OCR_ACT.test(l)){ dropped.push(l); flush(); header=true; return; }
     if(header&&(nick(l)||idLine(l))){ dropped.push(l); return; }                // 시간·답글달기 줄 바로 뒤의 닉네임·아이디·배지 줄
     header=false; cur.push(l);
@@ -3635,10 +3654,10 @@ function buildPrompt(text){
   '- fee(관리비): 관리비, 난방비 등 달마다 내는 비용의 수준\n'+
   '- transit(교통): 지금 이용할 수 있는 지하철과 버스, 역까지 거리, 출퇴근 편의\n'+
   '- noise(소음): 층간소음, 도로·철도·공사 소음, 방음\n'+
-  '- maintenance(관리 상태): 관리사무소 응대, 경비와 보안, 청소, 시설 수리와 유지, 조경 관리 상태\n'+
+  '- maintenance(관리 상태): 관리사무소 응대, 경비와 보안, 청소, 시설 수리와 유지, 조경을 손질하고 관리하는 모습\n'+
   '- convenience(생활 편의): 단지 주변 상가·마트·병원·학교·학원, 단지 안 커뮤니티·편의시설(피트니스, 독서실 등)\n'+
-  '- nature(자연·환경): 공원·하천·산책로·녹지, 전망과 경관, 공기, 주변 분위기\n'+
-  '항목 구분 규칙: 한 구절은 가장 알맞은 한 항목에만 쓴다. 한 문장이 여러 항목을 말하면 항목마다 해당 구절만 따로 복사한다. 산책로와 공원은 생활 편의가 아니라 자연·환경이다. 커뮤니티 시설이 있다는 이야기는 관리 상태가 아니라 생활 편의이고, 그 시설을 관리하는 모습을 말할 때만 관리 상태다.\n'+
+  '- nature(자연·환경): 공원·하천·산책로·녹지, 단지 조경(나무와 정원이 잘 꾸며져 있음), 전망과 경관, 공기, 주변 분위기\n'+
+  '항목 구분 규칙: 한 구절은 가장 알맞은 한 항목에만 쓴다. 한 문장이 여러 항목을 말하면 항목마다 해당 구절만 따로 복사한다. 산책로와 공원은 생활 편의가 아니라 자연·환경이다. 커뮤니티 시설이 있다는 이야기는 관리 상태가 아니라 생활 편의이고, 그 시설을 관리하는 모습을 말할 때만 관리 상태다. 조경이 좋다, 잘 되어 있다는 이야기는 자연·환경이고, 가지치기·낙엽 청소처럼 조경을 손질하는 모습을 말할 때만 관리 상태다.\n'+
   '시점 구분 규칙: rating과 evidence에는 지금 살면서 겪는 일이나 이미 확인되는 사실만 쓴다. 개통·입주·재건축·개발 예정, 호재, 기대, 전망, 소문처럼 아직 일어나지 않은 일은 평가에 쓰지 않고 future에 따로 복사한다. 한 항목에 현재 이야기는 없고 기대만 있으면 mentioned는 false로 하고 future만 채운다.\n'+
   '각 항목마다\n- mentioned: 후기에 그 항목에 대한 현재 경험이나 사실이 있으면 true, 없으면 false\n- rating: mentioned가 true면 "좋음", "보통", "나쁨" 중 하나, false면 null\n'+
   '- evidence: mentioned가 true면 근거를 후기에서 글자 그대로 복사(고치거나 바꿔 쓰지 않음). 문장 전체나 그 일부 구절을 복사한다. 없으면 ""\n'+
@@ -4161,7 +4180,7 @@ if(hasUrlState()) applyUrl({});   // 11/30 공유 링크로 열었으면 그 단
 initMap();
 window.DanjiFact={goHome:goHome,maskText:maskText,validateReview:validateReview,dataRating:dataRating,verdict:verdict,checkAnalysis:checkAnalysis,ui:ui,select:select,
   parseWon:parseWon,amountCheck:amountCheck,feeUnitFor:feeUnitFor,readAmount:readAmount,BY:BY,setGu:setGu,GUS:GUS,
-  findAmountHints:findAmountHints,cleanOcrText:cleanOcrText,structureOcr:structureOcr,fixOcrTypos:fixOcrTypos,ocrOddTokens:ocrOddTokens,isTimeLine:isTimeLine,buildPrompt:buildPrompt,ocrState:function(){return ocr},
+  findAmountHints:findAmountHints,cleanOcrText:cleanOcrText,structureOcr:structureOcr,fixOcrTypos:fixOcrTypos,reactLine:reactLine,cutNick:cutNick,ocrOddTokens:ocrOddTokens,isTimeLine:isTimeLine,buildPrompt:buildPrompt,ocrState:function(){return ocr},
   mergeOcrRaws:mergeOcrRaws,passFilter:passFilter,parseNum:parseNum,fFee:fFee,fPK:fPK,resetFilter:resetFilter,
   backupData:backupData,planImport:planImport,applyImport:function(p){ impPlan=p; applyImport(); },stateQuery:stateQuery,readUrl:readUrl,shareUrl:shareUrl,loadReviews:loadReviews};
 })();
